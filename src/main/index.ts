@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session } from 'elect
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
+import { displayDataPath } from './paths'
 import { createSettingsRepo } from './repo/settings'
 import { createTaskRepo } from './repo/tasks'
 
@@ -29,15 +30,35 @@ function applyWindowTheme(themeClass: ThemeClass): void {
   mainWindow.setTitleBarOverlay(overlayFor(themeClass))
 }
 
+/**
+ * Launch at Windows startup (PLAN 10): only for the installed app. In development it
+ * would register electron.exe. `--hidden` starts it in the tray (Phase 9).
+ */
+function applyLaunchAtStartup(openAtLogin: boolean): void {
+  if (!app.isPackaged) return
+  app.setLoginItemSettings({ openAtLogin, args: ['--hidden'] })
+}
+
 /** Opens %APPDATA%\TaskTracker\tasktracker.db, purges old soft-deletes and wires up IPC. */
 function startDataLayer(): void {
-  db = openDatabase(join(app.getPath('userData'), 'tasktracker.db'))
+  const dbFile = join(app.getPath('userData'), 'tasktracker.db')
+  db = openDatabase(dbFile)
   const tasks = createTaskRepo(db)
   tasks.purgeDeleted()
   const settings = createSettingsRepo(db)
   const saved = settings.getAll()
   startupTheme = resolveThemeClass(saved['theme.palette'], saved['theme.mode'], nativeTheme.shouldUseDarkColors)
-  registerIpc(ipcMain, { tasks, settings, applyWindowTheme })
+  // Windows keeps the startup entry; make it match the saved setting.
+  applyLaunchAtStartup(saved['behaviour.launchAtStartup'])
+  registerIpc(ipcMain, {
+    tasks,
+    settings,
+    applyWindowTheme,
+    onSettingChanged: (key, value) => {
+      if (key === 'behaviour.launchAtStartup') applyLaunchAtStartup(value === true)
+    },
+    dataPath: () => displayDataPath(dbFile, app.getPath('appData'))
+  })
 }
 
 function createMainWindow(): BrowserWindow {

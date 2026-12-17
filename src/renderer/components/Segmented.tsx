@@ -16,13 +16,17 @@ export interface SegmentOption<T extends string> {
 
 interface Props<T extends string> {
   value: T
-  onChange(value: T): void
+  /** `target` is the option's button, e.g. to start an animation from it. */
+  onChange(value: T, target?: HTMLElement): void
   options: readonly SegmentOption<T>[]
   label: string
   className?: string
+  disabled?: boolean
+  /** Read out with the group, e.g. why it is disabled. */
+  description?: string
 }
 
-export function Segmented<T extends string>({ value, onChange, options, label, className = '' }: Props<T>) {
+export function Segmented<T extends string>({ value, onChange, options, label, className = '', disabled = false, description }: Props<T>) {
   const pillId = useId()
   const refs = useRef(new Map<T, HTMLButtonElement>())
 
@@ -34,17 +38,25 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
     const index = options.findIndex((option) => option.value === value)
     const next = options[(index + step + options.length) % options.length]
     if (!next) return
-    onChange(next.value)
-    refs.current.get(next.value)?.focus()
+    const button = refs.current.get(next.value)
+    onChange(next.value, button)
+    button?.focus()
   }
 
   return (
     <div
       role="radiogroup"
       aria-label={label}
+      aria-describedby={description ? `${pillId}-desc` : undefined}
+      aria-disabled={disabled || undefined}
       onKeyDown={onKeyDown}
-      className={`grid auto-cols-fr grid-flow-col gap-1 rounded-[10px] border border-bd bg-sf2 p-1 ${className}`}
+      className={`grid auto-cols-fr grid-flow-col gap-1 rounded-[10px] border border-bd bg-sf2 p-1 ${disabled ? 'opacity-50' : ''} ${className}`}
     >
+      {description && (
+        <span id={`${pillId}-desc`} className="sr-only">
+          {description}
+        </span>
+      )}
       {options.map((option) => {
         const checked = option.value === value
         return (
@@ -57,8 +69,9 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
             type="button"
             role="radio"
             aria-checked={checked}
+            disabled={disabled}
             tabIndex={checked ? 0 : -1}
-            onClick={() => onChange(option.value)}
+            onClick={(event) => onChange(option.value, event.currentTarget)}
             className={`relative flex items-center justify-center gap-2 rounded-lg px-3 text-[14px] font-medium transition-colors ${option.text ?? (checked ? 'text-tx' : 'text-mt hover:text-tx')}`}
           >
             {checked && (

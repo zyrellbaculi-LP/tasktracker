@@ -101,5 +101,7 @@ export interface Api {
   system: {
     /** Recolours the window background and native title bar buttons for a theme. */
     setTitleBarTheme(themeClass: ThemeClass): Promise<void>
+    /** Where the database is saved, with the AppData folder shown as %AppData%. */
+    dataPath(): Promise<string>
   }
 }

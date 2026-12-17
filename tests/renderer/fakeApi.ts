@@ -14,6 +14,9 @@ import type { Api, Settings } from '@shared/types'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
+/** What system.dataPath answers in tests. */
+export const DATA_PATH = '%AppData%\\TaskTracker\\tasktracker.db'
+
 export interface FakeApi extends Api {
   /** Current stored settings, read from the database. */
   readonly stored: Settings
@@ -36,7 +39,9 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
   registerIpc(registrar, {
     tasks: createTaskRepo(db, () => new Date()),
     settings: settingsRepo,
-    applyWindowTheme: (themeClass) => titleBarThemes.push(themeClass)
+    applyWindowTheme: (themeClass) => titleBarThemes.push(themeClass),
+    onSettingChanged: () => undefined,
+    dataPath: () => DATA_PATH
   })
 
   for (const [key, value] of Object.entries(initial)) settingsRepo.set(key as never, value as never)
@@ -75,7 +80,8 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
       }
     },
     system: {
-      setTitleBarTheme: (themeClass) => invoke(CHANNELS.systemSetTitleBarTheme, themeClass)
+      setTitleBarTheme: (themeClass) => invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
+      dataPath: () => invoke(CHANNELS.systemDataPath)
     }
   }
   return fake

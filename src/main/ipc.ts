@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { CHANNELS, type Channel } from '@shared/ipc'
 import { THEME_CLASSES, type ThemeClass } from '@shared/theme'
 import { parseIsoDate } from '@shared/week'
+import type { SettingKey, Settings } from '@shared/types'
 import type { SettingsRepo } from './repo/settings'
 import type { TaskRepo } from './repo/tasks'
 import { isSettingKey, settingSchemas } from './schemas'
@@ -18,6 +19,10 @@ export interface IpcDeps {
   settings: SettingsRepo
   /** Recolours the window background and title bar overlay for a theme. */
   applyWindowTheme: (themeClass: ThemeClass) => void
+  /** Called after a setting is stored, with its normalised value (e.g. launch at startup). */
+  onSettingChanged: <K extends SettingKey>(key: K, value: Settings[K]) => void
+  /** Where the database lives, as shown to the user. */
+  dataPath: () => string
 }
 
 const isoDate = z.string().refine((value) => {
@@ -56,7 +61,7 @@ function parseArgs<S extends z.ZodType>(channel: Channel, schema: S, args: unkno
   return result.data
 }
 
-export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowTheme }: IpcDeps): void {
+export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowTheme, onSettingChanged, dataPath }: IpcDeps): void {
   /** Registers a handler whose argument list is validated as a tuple. */
   const handle = <S extends z.ZodType<unknown[]>>(
     channel: Channel,
@@ -85,9 +90,14 @@ export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowThe
       .tuple([z.string(), z.unknown()])
       .refine(([key]) => isSettingKey(key), 'Unknown setting')
       .refine(([key, value]) => isSettingKey(key) && settingSchemas[key].safeParse(value).success, 'Invalid value'),
-    (key, value) => settings.set(key as never, value as never)
+    (key, value) => {
+      const stored = settings.set(key as SettingKey, value as never)
+      onSettingChanged(key as SettingKey, stored)
+      return stored
+    }
   )
   handle(CHANNELS.systemSetTitleBarTheme, z.tuple([z.enum(THEME_CLASSES)]), (themeClass) =>
     applyWindowTheme(themeClass)
   )
+  handle(CHANNELS.systemDataPath, z.tuple([]), () => dataPath())
 }

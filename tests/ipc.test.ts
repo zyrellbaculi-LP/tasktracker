@@ -10,6 +10,7 @@ type Handler = (event: unknown, ...args: unknown[]) => unknown
 
 let handlers: Map<string, Handler>
 let appliedThemes: string[]
+let changed: [string, unknown][]
 let clock: Date
 
 /** Calls a registered handler the way ipcRenderer.invoke would. */
@@ -24,6 +25,7 @@ const valid = { taskName: 'Storyboard revisions', type: 'course', title: 'Module
 beforeEach(() => {
   handlers = new Map()
   appliedThemes = []
+  changed = []
   const registrar: IpcRegistrar = {
     handle: (channel, handler) => {
       handlers.set(channel, handler as Handler)
@@ -34,7 +36,9 @@ beforeEach(() => {
   registerIpc(registrar, {
     tasks: createTaskRepo(db, () => clock),
     settings: createSettingsRepo(db),
-    applyWindowTheme: (themeClass) => appliedThemes.push(themeClass)
+    applyWindowTheme: (themeClass) => appliedThemes.push(themeClass),
+    onSettingChanged: (key, value) => changed.push([key, value]),
+    dataPath: () => '%AppData%\\TaskTracker\\tasktracker.db'
   })
 })
 
@@ -146,5 +150,31 @@ describe('system:setTitleBarTheme', () => {
   it('rejects anything that is not a theme class', () => {
     expect(() => invoke(CHANNELS.systemSetTitleBarTheme, '#ff0000')).toThrow(/invalid input/i)
     expect(appliedThemes).toEqual([])
+  })
+})
+
+describe('setting side effects', () => {
+  it('reports each stored change to the main process, with the normalised value', () => {
+    invoke(CHANNELS.settingsSet, 'behaviour.launchAtStartup', true)
+    invoke(CHANNELS.settingsSet, 'profile.username', '  Zyzy  ')
+    expect(changed).toEqual([
+      ['behaviour.launchAtStartup', true],
+      ['profile.username', 'Zyzy']
+    ])
+  })
+
+  it('reports nothing for a rejected value', () => {
+    expect(() => invoke(CHANNELS.settingsSet, 'behaviour.launchAtStartup', 'yes')).toThrow(/invalid input/i)
+    expect(changed).toEqual([])
+  })
+})
+
+describe('system:dataPath', () => {
+  it('returns where the database lives', () => {
+    expect(invoke(CHANNELS.systemDataPath)).toBe('%AppData%\\TaskTracker\\tasktracker.db')
+  })
+
+  it('takes no arguments', () => {
+    expect(() => invoke(CHANNELS.systemDataPath, 'x')).toThrow(/invalid input/i)
   })
 })

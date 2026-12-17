@@ -10,7 +10,8 @@ export const CHANNELS = {
   tasksTitleSuggestions: 'tasks:titleSuggestions',
   settingsGetAll: 'settings:getAll',
   settingsSet: 'settings:set',
-  systemSetTitleBarTheme: 'system:setTitleBarTheme'
+  systemSetTitleBarTheme: 'system:setTitleBarTheme',
+  systemDataPath: 'system:dataPath'
 } as const
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]
