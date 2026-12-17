@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@import './theme/themes.css';
+
+/* Map theme tokens to Tailwind utilities: bg-sf, text-mt, border-bd, bg-cob, ... (PLAN 8.2) */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sf: var(--sf);
+  --color-sf2: var(--sf2);
+  --color-bd: var(--bd);
+  --color-tx: var(--tx);
+  --color-mt: var(--mt);
+  --color-ac: var(--ac);
+  --color-acx: var(--acx);
+  --color-co: var(--co);
+  --color-cob: var(--cob);
+  --color-as: var(--as);
+  --color-asb: var(--asb);
+  --color-er: var(--er);
+  --color-ring: var(--ring);
+  --color-sh: var(--sh);
+  --color-pt: var(--pt);
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--tx);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus is always visible: the --ring halo (PLAN section 11). */
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px var(--ring);
+  }
+}
+
+@utility drag-region {
+  -webkit-app-region: drag;
+}
+
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}

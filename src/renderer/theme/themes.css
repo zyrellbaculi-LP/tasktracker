@@ -1,0 +1,101 @@
+/*
+ * Theme tokens (PLAN section 8.2). ThemeProvider (Phase 3) sets exactly one of
+ * these classes on <html>. Components only ever use the variables, never raw colours.
+ */
+
+.indigo-d {
+  color-scheme: dark;
+  --bg: #0e1120;
+  --sf: #161a2c;
+  --sf2: #1f2440;
+  --bd: #2c3252;
+  --tx: #eef0fa;
+  --mt: #a3a9c8;
+  --ac: #7c8cff;
+  --acx: #0e1120;
+  --co: #2dd4bf;
+  --cob: rgba(45, 212, 191, 0.14);
+  --as: #fbbf24;
+  --asb: rgba(251, 191, 36, 0.14);
+  --er: #ff7a85;
+  --ring: rgba(124, 140, 255, 0.25);
+  --sh: rgba(124, 140, 255, 0.35);
+}
+
+.indigo-l {
+  color-scheme: light;
+  --bg: #f3f4f9;
+  --sf: #ffffff;
+  --sf2: #eceef6;
+  --bd: #d9dce8;
+  --tx: #151829;
+  --mt: #555c7a;
+  --ac: #4f5bd5;
+  --acx: #ffffff;
+  --co: #0f766e;
+  --cob: rgba(15, 118, 110, 0.1);
+  --as: #a84d08;
+  --asb: rgba(180, 83, 9, 0.1);
+  --er: #c62839;
+  --ring: rgba(79, 91, 213, 0.22);
+  --sh: rgba(79, 91, 213, 0.3);
+}
+
+.kyoto-l {
+  color-scheme: light;
+  --bg: #fff5f7;
+  --sf: #ffffff;
+  --sf2: #fceaf0;
+  --bd: #f2cfdb;
+  --tx: #3a1f2b;
+  --mt: #7a5566;
+  --ac: #b23a63;
+  --acx: #ffffff;
+  --co: #3a7346;
+  --cob: rgba(63, 122, 75, 0.12);
+  --as: #b8432f;
+  --asb: rgba(184, 67, 47, 0.1);
+  --er: #b8432f;
+  --ring: rgba(178, 58, 99, 0.22);
+  --sh: rgba(178, 58, 99, 0.3);
+  --pt: #f5a3bd;
+}
+
+.kyoto-d {
+  color-scheme: dark;
+  --bg: #1a1220;
+  --sf: #241a2c;
+  --sf2: #2e2238;
+  --bd: #4a3550;
+  --tx: #fbeff3;
+  --mt: #cdb3c0;
+  --ac: #f4a6c0;
+  --acx: #1a1220;
+  --co: #a3d9a0;
+  --cob: rgba(163, 217, 160, 0.14);
+  --as: #ffb08a;
+  --asb: rgba(255, 176, 138, 0.14);
+  --er: #ff8a8a;
+  --ring: rgba(244, 166, 192, 0.25);
+  --sh: rgba(244, 166, 192, 0.35);
+  --pt: #f4a6c0;
+}
+
+.synth {
+  color-scheme: dark;
+  --bg: #0d0221;
+  --sf: #160935;
+  --sf2: #211046;
+  --bd: #7b2fbf;
+  --tx: #fff2ff;
+  --mt: #c9a9ee;
+  --ac: #ffd319;
+  --acx: #1a0533;
+  --co: #2de2e6;
+  --cob: rgba(45, 226, 230, 0.14);
+  --as: #ff3864;
+  --asb: rgba(255, 56, 100, 0.16);
+  --er: #ff3864;
+  --ring: rgba(45, 226, 230, 0.45);
+  --sh: rgba(255, 211, 25, 0.6);
+}
