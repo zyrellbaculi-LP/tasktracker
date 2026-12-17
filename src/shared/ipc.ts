@@ -1,0 +1,15 @@
+/** IPC channel names, shared by the main process and the preload so they can't drift. */
+export const CHANNELS = {
+  tasksCreate: 'tasks:create',
+  tasksUpdate: 'tasks:update',
+  tasksRemove: 'tasks:remove',
+  tasksRestore: 'tasks:restore',
+  tasksByDate: 'tasks:byDate',
+  tasksByRange: 'tasks:byRange',
+  tasksCountsByDate: 'tasks:countsByDate',
+  tasksTitleSuggestions: 'tasks:titleSuggestions',
+  settingsGetAll: 'settings:getAll',
+  settingsSet: 'settings:set'
+} as const
+
+export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]

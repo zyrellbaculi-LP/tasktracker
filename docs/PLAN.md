@@ -61,12 +61,12 @@ The task names in the mockups are sample data. Real data comes from the user.
 | UI | **React 18 + TypeScript (strict)** | Function components and hooks |
 | Styling | **Tailwind CSS** + **CSS variables** for theme tokens | Tailwind colours map to `var(--…)` (section 8) |
 | Animation | **Framer Motion** | `LayoutGroup`, `AnimatePresence`, `useReducedMotion` |
-| Database | **better-sqlite3** (main process only) | Rebuild for Electron with `electron-builder install-app-deps` |
+| Database | **better-sqlite3** 13+ (main process only) | Ships N-API prebuilt binaries in the npm package, so the same binary loads in Node and Electron: no rebuild, no C++ build tools. Its implicit `node-gyp rebuild` install script is denied in `package.json` `allowScripts` |
 | Dates | **date-fns** | ISO week helpers: `getISOWeek`, `getISOWeekYear`, `startOfISOWeek` |
 | Excel export | **exceljs** | Weekly and full exports |
 | PDF export | Electron `webContents.printToPDF` on a hidden report window | No extra dependency |
 | Packaging | **electron-builder** → NSIS installer | Per-user install |
-| Tests | **Vitest** (logic, DB), **Playwright for Electron** (smoke E2E) | better-sqlite3 is compiled for Electron's ABI, so run the DB tests under Electron's Node (`ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs`) |
+| Tests | **Vitest** (logic, DB), **Playwright for Electron** (smoke E2E) | DB tests run in plain Node (`npm test`) thanks to the N-API binary |
 | Fonts | **Inter**, **Space Grotesk**, bundled locally (`@fontsource/*`) | No Google Fonts calls, because the app is offline |
 | Icons | **lucide-react** | Stroke icons, 2px stroke |
 
@@ -158,9 +158,10 @@ CREATE TABLE settings (
 | `behaviour.minimiseToTray` | `true` | bool |
 
 **Week math** (`lib/week.ts`, pure and unit-tested):
+- Lives in `src/shared/week.ts` (the main process needs it to stamp `week_key`; the renderer imports it from there)
 - `weekKey(date)` returns `` `${getISOWeekYear(d)}-W${pad(getISOWeek(d))}` ``
 - `weekRange(weekKey)` returns `{ start: Monday, end: Sunday }`
-- `monthGrid(year, month)` returns rows of 7 days (Mon→Sun), covering the whole month, with the ISO week number for each row
+- `monthGrid(year, month)` (month 1–12) returns rows of 7 days (Mon→Sun), covering the whole month, with the ISO week number for each row
 
 ---
 
@@ -239,7 +240,7 @@ Split view: padding 24/28, gap 24.
   - On the left: ‹ prev month, **"December 2026"** (Space Grotesk 24/600), › next month, and a **Today** button.
   - On the right: a filter segmented control **All | Course | Assignment**. It recolours and filters the counts and dots.
 - **Weekday header:** WK, MON…SUN (12px uppercase, muted, letter-spacing .06em).
-- **Month grid:** a 54px week-number column (W49…) plus 7 day columns, with 6px gaps. Show every week that touches the month: 5 or 6 rows.
+- **Month grid:** a 54px week-number column (W49…) plus 7 day columns, with 6px gaps. Show every week that touches the month: 4 to 6 rows (e.g. February 2027 fills exactly 4).
   - **Day cell** (a `button`, radius 12): about 112×92 at the default window size. Rows share the available height (minimum 64px), so a 6-row month fits at 800px and at 700px tall.
     - **Contents:** the day number at top left (today gets a filled accent circle; days outside the month are muted) and "N tasks" at top right. Along the bottom, a row of small **dots** (12×6, radius 3), one per task, in the Course (`--co`) and Assignment (`--as`) colours. If the dots don't fit the cell width, show as many as fit and then "+N".
     - **Weekends:** transparent background. Not clickable when empty; clickable like a weekday when they have tasks.
@@ -471,7 +472,7 @@ Defaults: easing `[0.2, 0.8, 0.2, 1]`. Durations: 200ms for micro-interactions, 
 - `win.target: nsis`, `win.icon: resources/icon.ico`
 - `nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true }`
 - `asarUnpack: ["**/node_modules/better-sqlite3/**"]`
-- `npmRebuild: true` so better-sqlite3 is built for Electron's ABI
+- `npmRebuild: false`: better-sqlite3 13+ ships an N-API binary that already works in Electron, and a rebuild needs C++ build tools
 - The app is unsigned for now; Windows SmartScreen will warn on first run. That's expected for a personal app.
 
 ---

@@ -1,10 +1,25 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, session } from 'electron'
+import type Database from 'better-sqlite3'
+import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
+import { openDatabase } from './db'
+import { registerIpc } from './ipc'
+import { createSettingsRepo } from './repo/settings'
+import { createTaskRepo } from './repo/tasks'
 
 /** Indigo-dark colours for the title bar overlay until the theme system (Phase 3) drives them. */
 const TITLE_BAR = { color: '#0E1120', symbolColor: '#EEF0FA', height: 36 } as const
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+
+let db: Database.Database | undefined
+
+/** Opens %APPDATA%\TaskTracker\tasktracker.db, purges old soft-deletes and wires up IPC. */
+function startDataLayer(): void {
+  db = openDatabase(join(app.getPath('userData'), 'tasktracker.db'))
+  const tasks = createTaskRepo(db)
+  tasks.purgeDeleted()
+  registerIpc(ipcMain, { tasks, settings: createSettingsRepo(db) })
+}
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -63,11 +78,24 @@ app.setAppUserModelId('com.brainwavebpo.tasktracker')
 
 void app.whenReady().then(() => {
   hardenWebContents()
+  try {
+    startDataLayer()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    dialog.showErrorBox('TaskTracker could not open its data', message)
+    app.quit()
+    return
+  }
   createMainWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
   })
+})
+
+app.on('will-quit', () => {
+  db?.close()
+  db = undefined
 })
 
 app.on('window-all-closed', () => {

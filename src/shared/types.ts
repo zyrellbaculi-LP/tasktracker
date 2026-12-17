@@ -1,10 +1,98 @@
 /**
- * Types shared by the main process, the preload and the renderer.
- * The full `Api` (tasks, settings, data, system) arrives in Phase 2 (PLAN section 6).
+ * Types shared by the main process, the preload and the renderer (PLAN sections 5 and 6).
  */
 export type TaskType = 'course' | 'assignment'
 
+export interface Task {
+  id: number
+  taskName: string
+  type: TaskType
+  title: string
+  notes: string
+  /** Local date 'YYYY-MM-DD'. */
+  date: string
+  /** Local time 'HH:mm'. */
+  time: string
+  /** ISO week 'YYYY-Www'. */
+  weekKey: string
+  /** ISO timestamp (UTC). */
+  createdAt: string
+  updatedAt: string
+}
+
+/** What the Today form sends. Date and time are stamped by the main process. */
+export interface NewTaskInput {
+  taskName: string
+  type: TaskType
+  title: string
+  notes: string
+}
+
+/** What the edit dialog can change; `date` moves the task to another day. */
+export interface TaskPatch {
+  taskName?: string
+  type?: TaskType
+  title?: string
+  notes?: string
+  date?: string
+}
+
+export interface TypeCounts {
+  course: number
+  assignment: number
+}
+
+export type Palette = 'indigo' | 'kyoto' | 'synth'
+export type ThemeMode = 'light' | 'dark' | 'system'
+
+/** Settings keys and their value types (PLAN section 5). */
+export interface Settings {
+  'profile.username': string
+  /** Data URL of a 256x256 PNG, or null for the initial. */
+  'profile.avatar': string | null
+  'theme.palette': Palette
+  /** Ignored when the palette is synth. */
+  'theme.mode': ThemeMode
+  'behaviour.animations': boolean
+  'behaviour.launchAtStartup': boolean
+  'behaviour.minimiseToTray': boolean
+}
+
+export type SettingKey = keyof Settings
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
+  'profile.username': 'User',
+  'profile.avatar': null,
+  'theme.palette': 'indigo',
+  'theme.mode': 'dark',
+  'behaviour.animations': true,
+  'behaviour.launchAtStartup': false,
+  'behaviour.minimiseToTray': true
+})
+
+/**
+ * The API the preload exposes as `window.api` (PLAN section 6). Every call goes
+ * through IPC and is validated in the main process. `data` (backup, restore, export)
+ * arrives in Phase 7 and `system` (native theme, reduced motion) in Phase 3.
+ */
 export interface Api {
-  /** Placeholder until Phase 2 wires the IPC handlers. */
-  readonly ready: true
+  tasks: {
+    create(input: NewTaskInput): Promise<Task>
+    update(id: number, patch: TaskPatch): Promise<Task>
+    /** Soft delete. */
+    remove(id: number): Promise<void>
+    /** Undo a soft delete. */
+    restore(id: number): Promise<Task>
+    /** Ordered by time, then id. */
+    byDate(date: string): Promise<Task[]>
+    byRange(from: string, to: string): Promise<Task[]>
+    countsByDate(from: string, to: string): Promise<Record<string, TypeCounts>>
+    /** Distinct, same type first, then most recent first, max 8. */
+    titleSuggestions(prefix: string, type?: TaskType): Promise<string[]>
+  }
+  settings: {
+    getAll(): Promise<Settings>
+    /** Resolves with the stored (normalised) value. */
+    set<K extends SettingKey>(key: K, value: Settings[K]): Promise<Settings[K]>
+  }
 }
