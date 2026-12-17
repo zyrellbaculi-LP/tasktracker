@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { App } from '@renderer/app/App'
@@ -43,6 +43,22 @@ describe('App shell', () => {
     await user.keyboard('{Control>}{Shift>}3{/Shift}{/Control}')
     await user.keyboard('{Control>}{Alt>}2{/Alt}{/Control}')
     expect(await panel('Today')).toBeInTheDocument()
+  })
+
+  it('Ctrl+N goes to Today and focuses Task Name', async () => {
+    const user = await renderApp()
+    await user.keyboard('{Control>}3{/Control}')
+    await panel('Account')
+    await user.keyboard('{Control>}n{/Control}')
+    expect(await panel('Today')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveFocus())
+  })
+
+  it('Ctrl+N on Today focuses Task Name', async () => {
+    const user = await renderApp()
+    await user.click(await screen.findByRole('textbox', { name: /notes/i }))
+    await user.keyboard('{Control>}n{/Control}')
+    expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveFocus()
   })
 
   it('the avatar pill opens Account', async () => {

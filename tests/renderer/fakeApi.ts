@@ -1,57 +1,81 @@
 /**
- * In-memory stand-in for window.api, for component tests. It keeps state like the
- * real main process would and records calls, so tests assert on behaviour.
+ * window.api for component tests, backed by the REAL main-process code: the zod-
+ * validated IPC handlers and the repositories, over an in-memory SQLite database.
+ * Only Electron's transport is skipped. Task times come from `new Date()`, so tests
+ * control them with vi.setSystemTime.
  */
-import { DEFAULT_SETTINGS, type Api, type SettingKey, type Settings, type Task } from '@shared/types'
+import { openDatabase } from '../../src/main/db'
+import { registerIpc, type IpcRegistrar } from '../../src/main/ipc'
+import { createSettingsRepo } from '../../src/main/repo/settings'
+import { createTaskRepo } from '../../src/main/repo/tasks'
+import { CHANNELS, type Channel } from '@shared/ipc'
 import type { ThemeClass } from '@shared/theme'
+import type { Api, Settings } from '@shared/types'
+
+type Handler = (event: unknown, ...args: unknown[]) => unknown
 
 export interface FakeApi extends Api {
-  /** Current stored settings. */
-  stored: Settings
+  /** Current stored settings, read from the database. */
+  readonly stored: Settings
   /** Every theme class sent to the main process, in order. */
   titleBarThemes: ThemeClass[]
   /** Make the next settings.set call fail. */
   failNextSet: boolean
-  tasksStore: Task[]
 }
 
 export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
+  const db = openDatabase(':memory:')
+  const settingsRepo = createSettingsRepo(db)
+  const handlers = new Map<string, Handler>()
+  const registrar: IpcRegistrar = {
+    handle: (channel, handler) => {
+      handlers.set(channel, handler as Handler)
+    }
+  }
+  const titleBarThemes: ThemeClass[] = []
+  registerIpc(registrar, {
+    tasks: createTaskRepo(db, () => new Date()),
+    settings: settingsRepo,
+    applyWindowTheme: (themeClass) => titleBarThemes.push(themeClass)
+  })
+
+  for (const [key, value] of Object.entries(initial)) settingsRepo.set(key as never, value as never)
+
+  /** Like ipcRenderer.invoke: async, and errors arrive as rejections. */
+  const invoke = async <T>(channel: Channel, ...args: unknown[]): Promise<T> =>
+    (await handlers.get(channel)!({}, ...args)) as T
+
   const fake: FakeApi = {
-    stored: { ...DEFAULT_SETTINGS, ...initial },
-    titleBarThemes: [],
+    get stored() {
+      return settingsRepo.getAll()
+    },
+    titleBarThemes,
     failNextSet: false,
-    tasksStore: [],
     tasks: {
-      create: async () => {
-        throw new Error('fake tasks.create not implemented yet')
-      },
-      update: async () => {
-        throw new Error('fake tasks.update not implemented yet')
-      },
-      remove: async () => undefined,
-      restore: async () => {
-        throw new Error('fake tasks.restore not implemented yet')
-      },
-      byDate: async (date) => fake.tasksStore.filter((t) => t.date === date),
-      byRange: async (from, to) => fake.tasksStore.filter((t) => t.date >= from && t.date <= to),
-      countsByDate: async () => ({}),
-      titleSuggestions: async () => []
+      create: (input) => invoke(CHANNELS.tasksCreate, input),
+      update: (id, patch) => invoke(CHANNELS.tasksUpdate, id, patch),
+      remove: (id) => invoke(CHANNELS.tasksRemove, id),
+      restore: (id) => invoke(CHANNELS.tasksRestore, id),
+      byDate: (date) => invoke(CHANNELS.tasksByDate, date),
+      byRange: (from, to) => invoke(CHANNELS.tasksByRange, from, to),
+      countsByDate: (from, to) => invoke(CHANNELS.tasksCountsByDate, from, to),
+      titleSuggestions: (prefix, type) =>
+        type === undefined
+          ? invoke(CHANNELS.tasksTitleSuggestions, prefix)
+          : invoke(CHANNELS.tasksTitleSuggestions, prefix, type)
     },
     settings: {
-      getAll: async () => ({ ...fake.stored }),
-      set: async <K extends SettingKey>(key: K, value: Settings[K]) => {
+      getAll: () => invoke(CHANNELS.settingsGetAll),
+      set: async (key, value) => {
         if (fake.failNextSet) {
           fake.failNextSet = false
           throw new Error('Invalid input for settings:set')
         }
-        fake.stored = { ...fake.stored, [key]: value }
-        return value
+        return invoke(CHANNELS.settingsSet, key, value)
       }
     },
     system: {
-      setTitleBarTheme: async (themeClass) => {
-        fake.titleBarThemes.push(themeClass)
-      }
+      setTitleBarTheme: (themeClass) => invoke(CHANNELS.systemSetTitleBarTheme, themeClass)
     }
   }
   return fake

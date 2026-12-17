@@ -99,3 +99,9 @@
   --ring: rgba(45, 226, 230, 0.45);
   --sh: rgba(255, 211, 25, 0.6);
 }
+
+/* Elevation (PLAN 8.3): the same in every theme. */
+:root {
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 20px 50px rgba(0, 0, 0, 0.5);
+}

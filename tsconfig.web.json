@@ -12,7 +12,8 @@
     "jsx": "react-jsx",
     "types": [
       "vite/client",
-      "@testing-library/jest-dom/vitest"
+      "@testing-library/jest-dom/vitest",
+      "node"
     ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -35,6 +36,7 @@
     "src/renderer/**/*",
     "src/shared/**/*",
     "src/preload/*.d.ts",
-    "tests/renderer/**/*"
+    "tests/renderer/**/*",
+    "src/main/**/*"
   ]
 }
