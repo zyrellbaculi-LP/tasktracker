@@ -21,6 +21,9 @@ const api: Api = {
   settings: {
     getAll: () => ipcRenderer.invoke(CHANNELS.settingsGetAll),
     set: (key, value) => ipcRenderer.invoke(CHANNELS.settingsSet, key, value)
+  },
+  system: {
+    setTitleBarTheme: (themeClass) => ipcRenderer.invoke(CHANNELS.systemSetTitleBarTheme, themeClass)
   }
 }
 

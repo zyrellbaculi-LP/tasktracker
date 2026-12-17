@@ -9,6 +9,7 @@ import type { Task } from '@shared/types'
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
 let handlers: Map<string, Handler>
+let appliedThemes: string[]
 let clock: Date
 
 /** Calls a registered handler the way ipcRenderer.invoke would. */
@@ -22,6 +23,7 @@ const valid = { taskName: 'Storyboard revisions', type: 'course', title: 'Module
 
 beforeEach(() => {
   handlers = new Map()
+  appliedThemes = []
   const registrar: IpcRegistrar = {
     handle: (channel, handler) => {
       handlers.set(channel, handler as Handler)
@@ -29,7 +31,11 @@ beforeEach(() => {
   }
   const db = openDatabase(':memory:')
   clock = new Date(2026, 11, 17, 9, 42)
-  registerIpc(registrar, { tasks: createTaskRepo(db, () => clock), settings: createSettingsRepo(db) })
+  registerIpc(registrar, {
+    tasks: createTaskRepo(db, () => clock),
+    settings: createSettingsRepo(db),
+    applyWindowTheme: (themeClass) => appliedThemes.push(themeClass)
+  })
 })
 
 describe('registerIpc', () => {
@@ -128,5 +134,17 @@ describe('settings', () => {
   it('rejects an unknown key or a bad value', () => {
     expect(() => invoke(CHANNELS.settingsSet, '__proto__', {})).toThrow(/invalid input/i)
     expect(() => invoke(CHANNELS.settingsSet, 'theme.palette', 'neon')).toThrow(/invalid input/i)
+  })
+})
+
+describe('system:setTitleBarTheme', () => {
+  it('applies a known theme class to the window', () => {
+    invoke(CHANNELS.systemSetTitleBarTheme, 'kyoto-l')
+    expect(appliedThemes).toEqual(['kyoto-l'])
+  })
+
+  it('rejects anything that is not a theme class', () => {
+    expect(() => invoke(CHANNELS.systemSetTitleBarTheme, '#ff0000')).toThrow(/invalid input/i)
+    expect(appliedThemes).toEqual([])
   })
 })

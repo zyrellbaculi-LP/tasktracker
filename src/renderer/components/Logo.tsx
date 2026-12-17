@@ -12,7 +12,7 @@ export function LogoMark({ size = 40, glow = true }: LogoMarkProps) {
   return (
     <span
       aria-hidden="true"
-      className="inline-grid shrink-0 place-items-center bg-ac text-acx"
+      className="gold inline-grid shrink-0 place-items-center bg-ac text-acx"
       style={{
         width: size,
         height: size,
@@ -39,9 +39,9 @@ export function LogoMark({ size = 40, glow = true }: LogoMarkProps) {
 export function Wordmark() {
   return (
     <div className="leading-tight">
-      <div className="font-display text-[21px] font-bold tracking-[-0.02em] text-tx">
+      <h1 aria-label="TaskTracker" className="m-0 font-display text-[21px] font-bold tracking-[-0.02em] text-tx">
         Task<span className="text-ac">Tracker</span>
-      </div>
+      </h1>
       <div className="text-xs text-mt">Powered by Brainwave BPO Inc.</div>
     </div>
   )

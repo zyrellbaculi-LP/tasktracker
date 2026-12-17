@@ -1,6 +1,8 @@
 /**
  * Types shared by the main process, the preload and the renderer (PLAN sections 5 and 6).
  */
+import type { ThemeClass } from './theme'
+
 export type TaskType = 'course' | 'assignment'
 
 export interface Task {
@@ -73,7 +75,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 /**
  * The API the preload exposes as `window.api` (PLAN section 6). Every call goes
  * through IPC and is validated in the main process. `data` (backup, restore, export)
- * arrives in Phase 7 and `system` (native theme, reduced motion) in Phase 3.
+ * arrives in Phase 7. Windows' light/dark and reduce-motion settings are read in the
+ * renderer through matchMedia, which Chromium keeps in step with Windows.
  */
 export interface Api {
   tasks: {
@@ -94,5 +97,9 @@ export interface Api {
     getAll(): Promise<Settings>
     /** Resolves with the stored (normalised) value. */
     set<K extends SettingKey>(key: K, value: Settings[K]): Promise<Settings[K]>
+  }
+  system: {
+    /** Recolours the window background and native title bar buttons for a theme. */
+    setTitleBarTheme(themeClass: ThemeClass): Promise<void>
   }
 }

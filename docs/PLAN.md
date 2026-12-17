@@ -189,7 +189,9 @@ interface Api {
     exportWeekPdf(weekKey: string): Promise<string | null>;
     exportAllXlsx(): Promise<string | null>;
   };
-  system: { onNativeThemeChange(cb: (dark: boolean) => void): () => void; prefersReducedMotion(): Promise<boolean> };
+  system: { setTitleBarTheme(themeClass: ThemeClass): Promise<void> }; // recolours window bg + title bar overlay
+  // Windows light/dark and reduce-motion are read in the renderer via matchMedia
+  // (prefers-color-scheme / prefers-reduced-motion), which Chromium keeps live.
 }
 ```
 

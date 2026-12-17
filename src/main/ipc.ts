@@ -5,6 +5,7 @@
 import type { IpcMain } from 'electron'
 import { z } from 'zod'
 import { CHANNELS, type Channel } from '@shared/ipc'
+import { THEME_CLASSES, type ThemeClass } from '@shared/theme'
 import { parseIsoDate } from '@shared/week'
 import type { SettingsRepo } from './repo/settings'
 import type { TaskRepo } from './repo/tasks'
@@ -15,6 +16,8 @@ export type IpcRegistrar = Pick<IpcMain, 'handle'>
 export interface IpcDeps {
   tasks: TaskRepo
   settings: SettingsRepo
+  /** Recolours the window background and title bar overlay for a theme. */
+  applyWindowTheme: (themeClass: ThemeClass) => void
 }
 
 const isoDate = z.string().refine((value) => {
@@ -53,7 +56,7 @@ function parseArgs<S extends z.ZodType>(channel: Channel, schema: S, args: unkno
   return result.data
 }
 
-export function registerIpc(ipc: IpcRegistrar, { tasks, settings }: IpcDeps): void {
+export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowTheme }: IpcDeps): void {
   /** Registers a handler whose argument list is validated as a tuple. */
   const handle = <S extends z.ZodType<unknown[]>>(
     channel: Channel,
@@ -83,5 +86,8 @@ export function registerIpc(ipc: IpcRegistrar, { tasks, settings }: IpcDeps): vo
       .refine(([key]) => isSettingKey(key), 'Unknown setting')
       .refine(([key, value]) => isSettingKey(key) && settingSchemas[key].safeParse(value).success, 'Invalid value'),
     (key, value) => settings.set(key as never, value as never)
+  )
+  handle(CHANNELS.systemSetTitleBarTheme, z.tuple([z.enum(THEME_CLASSES)]), (themeClass) =>
+    applyWindowTheme(themeClass)
   )
 }

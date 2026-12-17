@@ -1,24 +1,43 @@
 import { join } from 'node:path'
 import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session } from 'electron'
+import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { createSettingsRepo } from './repo/settings'
 import { createTaskRepo } from './repo/tasks'
 
-/** Indigo-dark colours for the title bar overlay until the theme system (Phase 3) drives them. */
-const TITLE_BAR = { color: '#0E1120', symbolColor: '#EEF0FA', height: 36 } as const
+const TITLE_BAR_HEIGHT = 36
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
 
 let db: Database.Database | undefined
+let mainWindow: BrowserWindow | undefined
+/** The theme the window opens in; read from settings so a light theme doesn't flash dark. */
+let startupTheme: ThemeClass = 'indigo-d'
+
+const overlayFor = (themeClass: ThemeClass) => ({
+  color: THEME_CHROME[themeClass].bg,
+  symbolColor: THEME_CHROME[themeClass].tx,
+  height: TITLE_BAR_HEIGHT
+})
+
+/** Recolours the window background and the native title bar buttons (PLAN 7). */
+function applyWindowTheme(themeClass: ThemeClass): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.setBackgroundColor(THEME_CHROME[themeClass].bg)
+  mainWindow.setTitleBarOverlay(overlayFor(themeClass))
+}
 
 /** Opens %APPDATA%\TaskTracker\tasktracker.db, purges old soft-deletes and wires up IPC. */
 function startDataLayer(): void {
   db = openDatabase(join(app.getPath('userData'), 'tasktracker.db'))
   const tasks = createTaskRepo(db)
   tasks.purgeDeleted()
-  registerIpc(ipcMain, { tasks, settings: createSettingsRepo(db) })
+  const settings = createSettingsRepo(db)
+  const saved = settings.getAll()
+  startupTheme = resolveThemeClass(saved['theme.palette'], saved['theme.mode'], nativeTheme.shouldUseDarkColors)
+  registerIpc(ipcMain, { tasks, settings, applyWindowTheme })
 }
 
 function createMainWindow(): BrowserWindow {
@@ -29,10 +48,10 @@ function createMainWindow(): BrowserWindow {
     minHeight: 700,
     show: false,
     title: 'TaskTracker',
-    backgroundColor: TITLE_BAR.color,
+    backgroundColor: THEME_CHROME[startupTheme].bg,
     // Hidden title bar + native overlay buttons keeps Windows 11 Snap Layouts (PLAN section 7).
     titleBarStyle: 'hidden',
-    titleBarOverlay: TITLE_BAR,
+    titleBarOverlay: overlayFor(startupTheme),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -44,7 +63,11 @@ function createMainWindow(): BrowserWindow {
     }
   })
 
+  mainWindow = win
   win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = undefined
+  })
 
   if (devServerUrl) {
     void win.loadURL(devServerUrl)

@@ -1,33 +1,68 @@
-import { MotionConfig, motion } from 'framer-motion'
-import { TitleBar } from '../components/TitleBar'
-import { LogoMark, Wordmark } from '../components/Logo'
-
 /**
- * App shell. Phase 1 renders the title bar and a placeholder; the header, tabs,
- * theme provider and screens arrive in Phases 3 to 6.
- *
- * Motion rule from Phase 1 on (PLAN section 9): nothing starts hidden. Entrances
- * must look right with no animation, so reduced motion never leaves things invisible.
+ * App shell (PLAN 7): title bar, header, and the three screens. Settings and theme
+ * providers wrap everything; tab switches crossfade and slide 12px (PLAN 9).
  */
-export function App() {
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { useState, type ReactNode } from 'react'
+import { Header } from '../components/Header'
+import { TitleBar } from '../components/TitleBar'
+import { AccountPage } from '../features/account/AccountPage'
+import { HistoryPage } from '../features/history/HistoryPage'
+import { TodayPage } from '../features/today/TodayPage'
+import { useMotionPreference } from '../hooks/useMotionPreference'
+import { SettingsProvider } from '../hooks/useSettings'
+import { useTabShortcuts } from '../hooks/useShortcuts'
+import { ThemeProvider } from '../theme/ThemeProvider'
+import { panelId, tabId, type Tab } from './tabs'
+
+const EASE = [0.2, 0.8, 0.2, 1] as const
+
+const PAGES: Record<Tab, () => ReactNode> = {
+  today: () => <TodayPage />,
+  history: () => <HistoryPage />,
+  account: () => <AccountPage />
+}
+
+function Shell() {
+  const [tab, setTab] = useState<Tab>('today')
+  const reduced = useMotionPreference()
+  useTabShortcuts(setTab)
+
   return (
-    <MotionConfig reducedMotion="user" transition={{ ease: [0.2, 0.8, 0.2, 1], duration: 0.2 }}>
+    // Reduced motion (Windows setting or Settings → Animations): no movement anywhere.
+    <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={{ ease: EASE, duration: 0.2 }}>
       <div className="flex h-full flex-col bg-bg text-tx">
         <TitleBar />
-        <main className="grid flex-1 place-items-center p-7">
-          <section className="flex w-[440px] flex-col items-center gap-4 rounded-[18px] border border-bd bg-sf p-6 text-center">
-            <div className="flex items-center gap-3">
-              <motion.span whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
-                <LogoMark />
-              </motion.span>
-              <Wordmark />
-            </div>
-            <p className="text-[13px] text-mt">
-              Scaffold ready. Today, History and Account arrive in the next phases.
-            </p>
-          </section>
+        <Header tab={tab} onTabChange={setTab} />
+        <main className="relative min-h-0 flex-1">
+          {/* initial={false}: the first screen is never hidden waiting for an animation. */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.section
+              key={tab}
+              id={panelId(tab)}
+              role="tabpanel"
+              aria-labelledby={tabId(tab)}
+              className="absolute inset-0 overflow-auto"
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.25, ease: EASE }}
+            >
+              {PAGES[tab]()}
+            </motion.section>
+          </AnimatePresence>
         </main>
       </div>
     </MotionConfig>
+  )
+}
+
+export function App() {
+  return (
+    <SettingsProvider>
+      <ThemeProvider>
+        <Shell />
+      </ThemeProvider>
+    </SettingsProvider>
   )
 }

@@ -50,6 +50,16 @@
   }
 }
 
+/*
+ * Theme change: a circular reveal (PLAN 9). ThemeProvider animates the clip-path of
+ * the new snapshot; turn off the default cross-fade so only the circle shows.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @utility drag-region {
   -webkit-app-region: drag;
 }
