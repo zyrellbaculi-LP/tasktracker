@@ -54,13 +54,20 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
     <td align="center"><b>History</b>: every day's work, a week summary and exports</td>
     <td align="center"><b>Account</b>: profile, themes, settings and your data</td>
   </tr>
+</table>
+
+### Themes
+
+<table>
   <tr>
-    <td width="50%"><img src="docs/images/today-kyoto-light.png" alt="The Today screen in the Kyoto light theme"></td>
-    <td width="50%"><img src="docs/images/history-synthwave.png" alt="The History screen in the Synthwave theme"></td>
+    <td width="33%"><img src="docs/images/today-indigo-light.png" alt="The Today screen in the Indigo light theme"></td>
+    <td width="33%"><img src="docs/images/today-kyoto-light.png" alt="The Today screen in the Kyoto light theme"></td>
+    <td width="33%"><img src="docs/images/history-synthwave.png" alt="The History screen in the Synthwave theme"></td>
   </tr>
   <tr>
-    <td align="center"><b>Kyoto</b> theme, light</td>
-    <td align="center"><b>Synthwave</b> theme</td>
+    <td align="center"><b>Indigo</b>, light</td>
+    <td align="center"><b>Kyoto</b>, light</td>
+    <td align="center"><b>Synthwave</b></td>
   </tr>
 </table>
 
