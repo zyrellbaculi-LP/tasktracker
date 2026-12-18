@@ -14,7 +14,7 @@ The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`.
 | 8 Theme decoration and motion polish | `2bef745` |
 | 9 Tray, startup and packaging | `d3fe5cc` |
 | 10 Tests and hardening | `aebd780` |
-| 11 First-run welcome and profile setup | branch `phase-11-onboarding` |
+| 11 First-run welcome and profile setup | `9a309da` |
 
 `178fd64` (between phases 8 and 9) only updates this file. Run `git show <commit>` to see a phase's changes.
 
