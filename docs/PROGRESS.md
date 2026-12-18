@@ -11,8 +11,8 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
 | 5 History calendar | `phase-5-history` | done |
 | 6 Account and settings | `phase-6-account` | done |
 | 7 Data tools (Excel, PDF, backup, restore) | `phase-7-data` | done |
-| 8 Theme decoration and motion polish | — | next |
-| 9 Tray, startup and packaging | — | not started |
+| 8 Theme decoration and motion polish | `phase-8-polish` | done |
+| 9 Tray, startup and packaging | — | next |
 | 10 Tests and hardening | — | not started |
 
 ## Phase 7 in brief
@@ -39,8 +39,15 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
   - the window opens at 1282×802 instead of 1280×800;
   - the date field in the edit dialog uses the system's date format.
 
-## Next: Phase 8
+## Phase 8 in brief
 
-Phase 8 covers KyotoPetals, SynthGrid, the glow utilities, the splash screen, the motion table and reduced motion. See PLAN.md §12.
+- **Kyoto:** blossoms and falling petals.
+- **Synthwave:** a perspective grid, plus neon, gold and glow styling.
+- **Launch:** a splash, then the panels slide in and the cards stagger.
+- **Reduced motion:** turns all of these off. It follows the Windows setting or Settings → Animations.
 
-The test-only `TASKTRACKER_EXPORT_DIR` hook is not built yet. It belongs to Phase 10, with the Playwright smoke test.
+## Next: Phase 9
+
+Phase 9 covers the tray menu, minimise to tray, the single-instance lock, starting with `--hidden`, the icons and the NSIS installer. See PLAN.md §12.
+
+The test-only `TASKTRACKER_EXPORT_DIR` hook belongs to Phase 10.
