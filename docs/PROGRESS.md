@@ -16,7 +16,18 @@ The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`.
 | 10 Tests and hardening | `aebd780` |
 | 11 First-run welcome and profile setup | `9a309da` |
 
-`178fd64` (between phases 8 and 9) only updates this file. Run `git show <commit>` to see a phase's changes.
+`178fd64` (between phases 8 and 9) and `7e11a33` (after phase 11) only update this file. Run `git show <commit>` to see a phase's changes.
+
+## Releases
+
+Both are on [GitHub Releases](https://github.com/zyrellbaculi-LP/tasktracker/releases), each with a Windows installer (64-bit NSIS, unsigned).
+
+| Version | Tag commit | Contents | Installer SHA-256 |
+|---|---|---|---|
+| 0.2.0 (latest) | `77ee843` | Phases 1–11: adds the first-run welcome and profile pictures | `d4a28e912cfbda498ba897fc3b58399cdad87b014f5794e0f571c41b64312ac9` |
+| 0.1.0 | `de028f2` | Phases 1–10, with the review fixes and the README | `e99961efde1b549ffb53058ae8c16d1b39766621f4c2fcf61181e64ecacba44f` |
+
+Before 0.2.0 was published, the installed app was started on a throwaway data folder: it opened on Welcome and the animal artwork loaded. Upgrading from 0.1.0 keeps tasks and settings; anyone with a saved name skips Welcome.
 
 ## Phase 7 in brief
 
