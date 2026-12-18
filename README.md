@@ -9,7 +9,7 @@
 Powered by Brainwave BPO Inc.
 
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-4f5bd5)
-![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-4f5bd5)
+![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-4f5bd5)
 ![Works offline](https://img.shields.io/badge/works-offline-2bb5a0)
 ![Electron 45](https://img.shields.io/badge/Electron-45-47848f)
 
@@ -74,7 +74,7 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
 
 ## Installation
 
-1. Download **`TaskTracker-Setup-0.1.0.exe`** from the [latest release](https://github.com/zyrellbaculi-LP/tasktracker/releases/latest).
+1. Download **`TaskTracker-Setup-0.2.0.exe`** from the [latest release](https://github.com/zyrellbaculi-LP/tasktracker/releases/latest).
 2. Run it and follow the steps. TaskTracker installs for your Windows account only and does not need administrator rights.
 3. Open **TaskTracker** from the Start menu or the desktop shortcut.
 
