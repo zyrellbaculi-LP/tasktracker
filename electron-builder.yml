@@ -22,6 +22,8 @@ npmRebuild: false
 electronDist: node_modules/electron/dist
 # Removes Electron's unused default_app.asar from the packaged app.
 afterPack: scripts/after-pack.mjs
+# No auto-update or publishing: don't embed an app-update.yml from the git remote.
+publish: null
 win:
   target: nsis
   icon: resources/icon.ico
