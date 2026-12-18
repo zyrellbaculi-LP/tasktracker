@@ -6,7 +6,7 @@
 export function TitleBar() {
   return (
     <div
-      className="drag-region flex h-9 shrink-0 items-center border-b border-bd/50 px-3 text-xs text-mt select-none"
+      className="drag-region relative z-[1] flex h-9 shrink-0 items-center border-b border-bd/50 px-3 text-xs text-mt select-none"
       style={{ width: 'env(titlebar-area-width, 100%)' }}
     >
       TaskTracker

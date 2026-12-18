@@ -26,7 +26,7 @@ export function WeekStrip({ weekKey, counts, today }: Props) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex shrink-0 items-end justify-between gap-6 rounded-[18px] border border-bd bg-sf px-6 py-5"
+      className="neon flex shrink-0 items-end justify-between gap-6 rounded-[18px] border border-bd bg-sf px-6 py-5"
     >
       <h2 id={headingId} className="sr-only">
         This week

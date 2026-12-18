@@ -76,9 +76,9 @@ export function AvatarCropDialog({ image, src, onUse, onCancel }: Props) {
       ref={dialogRef}
       aria-labelledby={`${ids}-title`}
       onClose={onCancel}
-      className="m-auto w-[360px] rounded-[18px] border border-bd bg-sf p-6 text-tx shadow-[var(--shadow-popover)] backdrop:bg-bg/70"
+      className="neon m-auto w-[360px] rounded-[18px] border border-bd bg-sf p-6 text-tx shadow-[var(--shadow-popover)] backdrop:bg-bg/70"
     >
-      <h2 id={`${ids}-title`} className="font-display text-[22px] font-semibold">
+      <h2 id={`${ids}-title`} className="glow font-display text-[22px] font-semibold">
         Crop your photo
       </h2>
       <p className="mt-1 text-[13px] text-mt">Drag to move it, zoom to fit.</p>
@@ -140,7 +140,7 @@ export function AvatarCropDialog({ image, src, onUse, onCancel }: Props) {
         <button
           type="button"
           onClick={use}
-          className="h-11 rounded-xl bg-ac px-5 text-[14px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97]"
+          className="gold h-11 rounded-xl bg-ac px-5 text-[14px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97]"
         >
           Use photo
         </button>

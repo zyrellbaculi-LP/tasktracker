@@ -106,10 +106,10 @@ export function TaskForm({ today, onSaved, focusName, onNameFocused }: Props) {
       onSubmit={onSubmit}
       onKeyDown={onKeyDown}
       aria-labelledby={`${ids}-heading`}
-      className="flex w-[440px] shrink-0 flex-col gap-3.5 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
+      className="neon flex w-[440px] shrink-0 flex-col gap-3.5 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 id={`${ids}-heading`} className="font-display text-[22px] font-semibold">
+        <h2 id={`${ids}-heading`} className="glow font-display text-[22px] font-semibold">
           Log a task
         </h2>
         <span className="inline-flex h-8 items-center gap-2 rounded-full border border-bd bg-sf2 px-3 text-[12px] font-medium text-mt">
@@ -172,7 +172,7 @@ export function TaskForm({ today, onSaved, focusName, onNameFocused }: Props) {
         <button
           type="submit"
           disabled={saving}
-          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ac text-[15px] font-semibold text-acx transition-transform duration-200 hover:-translate-y-px active:scale-[0.97] disabled:opacity-70"
+          className="gold flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ac text-[15px] font-semibold text-acx transition-transform duration-200 hover:-translate-y-px active:scale-[0.97] disabled:opacity-70"
         >
           {saved ? (
             <>

@@ -229,7 +229,7 @@ export function HistoryPage() {
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <h2 aria-live="polite" className="w-[220px] text-center font-display text-[24px] font-semibold">
+            <h2 aria-live="polite" className="glow w-[220px] text-center font-display text-[24px] font-semibold">
               {monthTitle}
             </h2>
             <button

@@ -103,11 +103,11 @@ export const DayPopover = forwardRef<HTMLDivElement, Props>(function DayPopover(
         ...style,
         transformOrigin: `${placement.side === 'right' ? 'left' : 'right'} ${placement.anchor}`
       }}
-      className="absolute z-30 flex w-[360px] flex-col gap-3 rounded-2xl border border-ac bg-sf p-5 shadow-[var(--shadow-popover)]"
+      className="neon absolute z-30 flex w-[360px] flex-col gap-3 rounded-2xl border border-ac bg-sf p-5 shadow-[var(--shadow-popover)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 id={`${ids}-title`} className="font-display text-[18px] font-semibold">
+          <h3 id={`${ids}-title`} className="glow font-display text-[18px] font-semibold">
             {format(day, 'EEEE d MMM')}
           </h3>
           <p className="text-[12px] text-mt">

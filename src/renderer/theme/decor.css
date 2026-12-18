@@ -1,0 +1,146 @@
+/*
+ * Theme decoration (PLAN 8.4) and the motion off-switch (PLAN 9).
+ * Unlayered on purpose: these rules win over Tailwind's utility layer.
+ *
+ * Components add .neon / .gold / .glow everywhere; they only do something in Synthwave.
+ *   .neon  magenta outline: panels, task cards, the week strip, the popover
+ *   .gold  gold glow: primary buttons, the logo tile, the active tab underline, the avatar
+ *   .glow  neon text: panel headings
+ */
+.synth {
+  --neon: #ff2bd6;
+  --neon-halo: rgba(255, 43, 214, 0.55);
+  --neon-halo-strong: rgba(255, 43, 214, 0.8);
+  --neon-inner: rgba(255, 43, 214, 0.12);
+  --neon-text: rgba(255, 43, 214, 0.7);
+  --gold-glow: rgba(255, 211, 25, 0.7);
+  --cyan: #2de2e6;
+  --cyan-glow: rgba(45, 226, 230, 0.6);
+  --grid-line: rgba(255, 43, 214, 0.5);
+}
+
+.synth .neon {
+  border-color: var(--neon);
+  box-shadow:
+    0 0 0 1px var(--neon),
+    0 0 16px var(--neon-halo),
+    inset 0 0 14px var(--neon-inner);
+}
+
+/* Hover: in Synthwave the glow brightens instead of the border turning accent (PLAN 9). */
+.synth .neon.neon-hover:hover {
+  border-color: var(--neon);
+  box-shadow:
+    0 0 0 1px var(--neon),
+    0 0 26px var(--neon-halo-strong),
+    inset 0 0 18px var(--neon-inner);
+}
+
+.synth .gold {
+  box-shadow: 0 0 18px var(--gold-glow);
+}
+
+/* Keep the focus ring visible on glowing controls. */
+.synth .gold:focus-visible {
+  box-shadow:
+    0 0 0 4px var(--ring),
+    0 0 18px var(--gold-glow);
+}
+
+.synth .glow {
+  text-shadow:
+    0 0 6px var(--neon),
+    0 0 18px var(--neon-text);
+}
+
+/* Inputs get a cyan border, and a cyan halo on focus. */
+.synth input:not([type='file'], [type='checkbox'], [type='radio']),
+.synth textarea {
+  border-color: var(--cyan);
+}
+
+.synth input:not([type='file'], [type='checkbox'], [type='radio']):focus,
+.synth textarea:focus {
+  border-color: var(--cyan);
+  box-shadow:
+    0 0 0 1px var(--cyan),
+    0 0 16px var(--cyan-glow);
+}
+
+/* Kyoto: falling petals drift ~580px down and ~90px right, turning 320°, fading at the ends. */
+.petal-fall {
+  opacity: 0;
+  animation-name: petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes petal-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(90px, 580px) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+/* Synthwave: a perspective grid that scrolls towards the viewer. */
+.synth-horizon {
+  perspective: 320px;
+  perspective-origin: 50% 0%;
+  mask-image: linear-gradient(to bottom, transparent, black 45%);
+}
+
+.synth-grid {
+  position: absolute;
+  inset: 0 -50% -60%;
+  transform: rotateX(62deg);
+  transform-origin: 50% 0%;
+  background-image:
+    repeating-linear-gradient(to right, var(--grid-line) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(to bottom, var(--grid-line) 0 1px, transparent 1px 60px);
+}
+
+.synth-grid-moving {
+  animation: synth-grid-scroll 3s linear infinite;
+}
+
+@keyframes synth-grid-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 60px;
+  }
+}
+
+/*
+ * Reduced motion: Windows "Show animations" off, or Settings → Animations off
+ * (Shell sets .reduce-motion). CSS transitions and loops stop; nothing starts hidden.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion ::before,
+.reduce-motion ::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+}

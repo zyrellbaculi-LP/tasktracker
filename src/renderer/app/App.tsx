@@ -1,9 +1,11 @@
 /**
  * App shell (PLAN 7): title bar, header, and the three screens. Settings and theme
- * providers wrap everything; tab switches crossfade and slide 12px (PLAN 9).
+ * providers wrap everything; tab switches crossfade and slide 12px (PLAN 9). On
+ * launch a short splash plays, then the Today panels slide in (PLAN 7.5). The
+ * theme's decoration sits behind everything (PLAN 8.4).
  */
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Header } from '../components/Header'
 import { TitleBar } from '../components/TitleBar'
 import { ToastProvider } from '../components/Toast'
@@ -13,7 +15,9 @@ import { TodayPage } from '../features/today/TodayPage'
 import { useMotionPreference } from '../hooks/useMotionPreference'
 import { SettingsProvider } from '../hooks/useSettings'
 import { useAppShortcuts } from '../hooks/useShortcuts'
+import { ThemeDecor } from '../theme/decor/ThemeDecor'
 import { ThemeProvider } from '../theme/ThemeProvider'
+import { SPLASH_MS, Splash } from './Splash'
 import { panelId, tabId, type Tab } from './tabs'
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
@@ -21,41 +25,69 @@ const EASE = [0.2, 0.8, 0.2, 1] as const
 function Shell() {
   const [tab, setTab] = useState<Tab>('today')
   const reduced = useMotionPreference()
+  // The launch intro plays once, and never under reduced motion.
+  const [splash, setSplash] = useState(!reduced)
+  const [intro, setIntro] = useState(!reduced)
+  useEffect(() => {
+    if (!splash) return
+    const timer = setTimeout(() => setSplash(false), SPLASH_MS)
+    return () => clearTimeout(timer)
+  }, [splash])
+  // CSS transitions and loops (hover lifts, petals, grid) follow the same switch.
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', reduced)
+  }, [reduced])
+  const changeTab = useCallback((next: Tab) => {
+    setIntro(false)
+    setTab(next)
+  }, [])
   // Ctrl+N: go to Today and focus Task Name (once, when the form is there).
   const [focusName, setFocusName] = useState(false)
   const onNewTask = useCallback(() => {
-    setTab('today')
+    changeTab('today')
     setFocusName(true)
-  }, [])
+  }, [changeTab])
   const onNameFocused = useCallback(() => setFocusName(false), [])
-  useAppShortcuts(setTab, onNewTask)
+  useAppShortcuts(changeTab, onNewTask)
 
   return (
     // Reduced motion (Windows setting or Settings → Animations): no movement anywhere.
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={{ ease: EASE, duration: 0.2 }}>
-      <div className="flex h-full flex-col bg-bg text-tx">
+      <div className="relative isolate flex h-full flex-col bg-bg text-tx">
+        <ThemeDecor />
         <TitleBar />
-        <Header tab={tab} onTabChange={setTab} />
-        <main className="relative min-h-0 flex-1">
-          {/* initial={false}: the first screen is never hidden waiting for an animation. */}
-          <AnimatePresence mode="wait" initial={false}>
+        <Header tab={tab} onTabChange={changeTab} />
+        <main className="relative z-[1] min-h-0 flex-1">
+          {/*
+            The first screen is never hidden waiting for its own fade. Presence's initial
+            is only true during the launch intro, so the Today panels inside can slide in
+            (initial={false} here would switch off every descendant's entrance).
+          */}
+          <AnimatePresence mode="wait" initial={intro}>
             <motion.section
               key={tab}
               id={panelId(tab)}
               role="tabpanel"
               aria-labelledby={tabId(tab)}
               className="absolute inset-0 overflow-auto"
-              initial={{ opacity: 0, x: 12 }}
+              initial={intro ? false : { opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -12 }}
               transition={reduced ? { duration: 0 } : { duration: 0.25, ease: EASE }}
             >
-              {tab === 'today' && <TodayPage focusName={focusName} onNameFocused={onNameFocused} />}
+              {tab === 'today' && (
+                <TodayPage
+                  focusName={focusName}
+                  onNameFocused={onNameFocused}
+                  introDelay={intro && !reduced ? SPLASH_MS / 1000 : null}
+                />
+              )}
               {tab === 'history' && <HistoryPage />}
               {tab === 'account' && <AccountPage />}
             </motion.section>
           </AnimatePresence>
         </main>
+        <AnimatePresence>{splash && !reduced && <Splash />}</AnimatePresence>
       </div>
     </MotionConfig>
   )

@@ -17,7 +17,7 @@ interface Props {
 
 export function TaskCard({ task, onEdit, onDelete }: Props) {
   return (
-    <div className="group relative flex items-stretch overflow-hidden rounded-[14px] border border-bd bg-sf transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-ac focus-within:border-ac">
+    <div className="neon neon-hover group relative flex items-stretch overflow-hidden rounded-[14px] border border-bd bg-sf transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-ac focus-within:border-ac">
       <span className={`my-3 ml-3 w-1 shrink-0 rounded-full ${BAR[task.type]}`} aria-hidden />
       <button
         type="button"

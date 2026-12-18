@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './theme/themes.css';
+@import './theme/decor.css';
 
 /* Map theme tokens to Tailwind utilities: bg-sf, text-mt, border-bd, bg-cob, ... (PLAN 8.2) */
 @theme inline {

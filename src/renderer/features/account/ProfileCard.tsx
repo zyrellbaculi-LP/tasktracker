@@ -82,9 +82,9 @@ export function ProfileCard() {
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className="flex w-[360px] shrink-0 flex-col gap-5 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
+      className="neon flex w-[360px] shrink-0 flex-col gap-5 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
     >
-      <h2 id={`${ids}-title`} className="font-display text-[22px] font-semibold">
+      <h2 id={`${ids}-title`} className="glow font-display text-[22px] font-semibold">
         Your profile
       </h2>
 
@@ -156,7 +156,7 @@ export function ProfileCard() {
         </div>
         <button
           type="submit"
-          className="h-12 rounded-xl bg-ac text-[15px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97]"
+          className="gold h-12 rounded-xl bg-ac text-[15px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97]"
         >
           Save profile
         </button>

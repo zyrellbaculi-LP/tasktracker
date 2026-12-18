@@ -92,11 +92,11 @@ export function EditTaskDialog({ task, maxDate, onSaved, onClose }: Props) {
       ref={dialogRef}
       aria-labelledby={`${ids}-heading`}
       onClose={onClose}
-      className="m-auto w-[440px] max-w-[calc(100vw-48px)] rounded-[18px] border border-bd bg-sf p-0 text-tx shadow-[var(--shadow-popover)] backdrop:bg-bg/70"
+      className="neon m-auto w-[440px] max-w-[calc(100vw-48px)] rounded-[18px] border border-bd bg-sf p-0 text-tx shadow-[var(--shadow-popover)] backdrop:bg-bg/70"
     >
       <form noValidate onSubmit={onSubmit} onKeyDown={onKeyDown} className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 id={`${ids}-heading`} className="font-display text-[22px] font-semibold">
+          <h2 id={`${ids}-heading`} className="glow font-display text-[22px] font-semibold">
             Edit task
           </h2>
           <button
@@ -185,7 +185,7 @@ export function EditTaskDialog({ task, maxDate, onSaved, onClose }: Props) {
           <button
             type="submit"
             disabled={saving}
-            className="h-11 rounded-xl bg-ac px-5 text-[14px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97] disabled:opacity-70"
+            className="gold h-11 rounded-xl bg-ac px-5 text-[14px] font-semibold text-acx transition-transform hover:-translate-y-px active:scale-[0.97] disabled:opacity-70"
           >
             Save changes
           </button>

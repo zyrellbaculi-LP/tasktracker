@@ -139,9 +139,9 @@ export function SettingsCard() {
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
+      className="neon flex min-w-0 flex-1 flex-col gap-4 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
     >
-      <h2 id={`${ids}-title`} className="font-display text-[22px] font-semibold">
+      <h2 id={`${ids}-title`} className="glow font-display text-[22px] font-semibold">
         Settings
       </h2>
 
@@ -194,7 +194,7 @@ export function SettingsCard() {
               type="button"
               {...tools.buttonProps(tool)}
               onClick={() => void tools.run(tool)}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd bg-sf2 text-[14px] font-semibold text-tx transition-colors hover:border-ac disabled:opacity-60"
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd bg-sf2 text-[14px] font-semibold text-tx transition-[transform,border-color] duration-200 hover:-translate-y-px hover:border-ac active:scale-[0.97] disabled:translate-y-0 disabled:scale-100 disabled:opacity-60"
             >
               {tools.busy === tool && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
               {label}

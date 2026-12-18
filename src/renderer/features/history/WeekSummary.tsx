@@ -34,10 +34,10 @@ export function WeekSummary({ weekKey, counts, selectedDate }: Props) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-[320px] shrink-0 flex-col gap-4 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
+      className="neon flex w-[320px] shrink-0 flex-col gap-4 overflow-auto rounded-[18px] border border-bd bg-sf p-6"
     >
       <div>
-        <h2 id={headingId} className="font-display text-[18px] font-semibold">
+        <h2 id={headingId} className="glow font-display text-[18px] font-semibold">
           Week {getISOWeek(weekRange(weekKey).start)} summary
         </h2>
         <p className="text-[13px] text-mt">{weekRangeLabel(weekKey)}</p>
@@ -117,7 +117,7 @@ export function WeekSummary({ weekKey, counts, selectedDate }: Props) {
           type="button"
           {...tools.buttonProps('exportWeekXlsx')}
           onClick={() => void tools.run('exportWeekXlsx', weekKey)}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-ac text-[14px] font-semibold text-acx transition-[filter,opacity] hover:brightness-110 disabled:opacity-60"
+          className="gold flex h-11 items-center justify-center gap-2 rounded-xl bg-ac text-[14px] font-semibold text-acx transition-transform duration-200 hover:-translate-y-px active:scale-[0.97] disabled:translate-y-0 disabled:scale-100 disabled:opacity-60"
         >
           {tools.busy === 'exportWeekXlsx' ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -130,7 +130,7 @@ export function WeekSummary({ weekKey, counts, selectedDate }: Props) {
           type="button"
           {...tools.buttonProps('exportWeekPdf')}
           onClick={() => void tools.run('exportWeekPdf', weekKey)}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd text-[14px] font-semibold text-tx transition-colors hover:bg-sf2 disabled:opacity-60"
+          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd text-[14px] font-semibold text-tx transition-[transform,background-color] duration-200 hover:-translate-y-px hover:bg-sf2 active:scale-[0.97] disabled:translate-y-0 disabled:scale-100 disabled:opacity-60"
         >
           {tools.busy === 'exportWeekPdf' && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
           PDF report

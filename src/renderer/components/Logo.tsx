@@ -1,24 +1,30 @@
 /**
  * Logo mark (PLAN section 8.5): a checkmark whose stroke keeps going as a brainwave.
  * Tile is --ac, stroke is --acx, radius about 27% of the size.
+ * With `intro`, it plays the launch animation (PLAN 7.5): the tile scales 0.8→1 and
+ * turns −8°→0 while the stroke draws, in 500ms.
  */
+import { motion } from 'framer-motion'
+
 interface LogoMarkProps {
   size?: number
   glow?: boolean
+  intro?: boolean
 }
 
-export function LogoMark({ size = 40, glow = true }: LogoMarkProps) {
+const EASE = [0.2, 0.8, 0.2, 1] as const
+const INTRO = { duration: 0.5, ease: EASE }
+
+export function LogoMark({ size = 40, glow = true, intro = false }: LogoMarkProps) {
   const strokeWidth = size <= 16 ? 3.4 : size <= 32 ? 3 : 2.6
   return (
-    <span
+    <motion.span
       aria-hidden="true"
-      className="gold inline-grid shrink-0 place-items-center bg-ac text-acx"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.27),
-        boxShadow: glow ? '0 4px 14px var(--sh)' : undefined
-      }}
+      className={`gold inline-grid shrink-0 place-items-center bg-ac text-acx ${glow ? 'shadow-[0_4px_14px_var(--sh)]' : ''}`}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.27) }}
+      initial={intro ? { scale: 0.8, rotate: -8 } : false}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={INTRO}
     >
       <svg
         viewBox="0 0 24 24"
@@ -30,9 +36,14 @@ export function LogoMark({ size = 40, glow = true }: LogoMarkProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M3.5 12.5 8 17l4.5-8.5L15 13l5.5-8.5" />
+        <motion.path
+          d="M3.5 12.5 8 17l4.5-8.5L15 13l5.5-8.5"
+          initial={intro ? { pathLength: 0 } : false}
+          animate={{ pathLength: 1 }}
+          transition={INTRO}
+        />
       </svg>
-    </span>
+    </motion.span>
   )
 }
 

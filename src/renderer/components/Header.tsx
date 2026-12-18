@@ -9,6 +9,7 @@ import { TABS, panelId, tabId, type Tab } from '../app/tabs'
 import { useSettings } from '../hooks/useSettings'
 import { useTheme } from '../theme/ThemeProvider'
 import { Avatar } from './Avatar'
+import { BlossomSvg } from '../theme/decor/Blossom'
 import { LogoMark, Wordmark } from './Logo'
 
 interface HeaderProps {
@@ -37,6 +38,13 @@ export function Header({ tab, onTabChange }: HeaderProps) {
         <LogoMark />
         <Wordmark />
       </div>
+
+      {/* Kyoto: a blossom in the gap before the tabs, clear of their labels (PLAN 8.4). */}
+      {theme.palette === 'kyoto' && (
+        <div data-blossom="header" aria-hidden="true" className="pointer-events-none flex flex-1 justify-end self-start pt-1 pr-8 opacity-45">
+          <BlossomSvg size={84} />
+        </div>
+      )}
 
       <div className="flex items-center gap-5">
         <nav role="tablist" aria-label="Screens" className="flex items-center gap-8">
