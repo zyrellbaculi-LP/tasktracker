@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { CHANNELS } from '@shared/ipc'
+import { CHANNELS, EVENTS } from '@shared/ipc'
 import type { Api } from '@shared/types'
 
 // Sandboxed preload: only `electron` can be required at runtime (PLAN section 3).
@@ -25,6 +25,16 @@ const api: Api = {
   system: {
     setTitleBarTheme: (themeClass) => ipcRenderer.invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
     dataPath: () => ipcRenderer.invoke(CHANNELS.systemDataPath)
+  },
+  app: {
+    onNewTask: (listener) => {
+      // Only the bare callback crosses over: the renderer never sees the IPC event.
+      const handler = () => listener()
+      ipcRenderer.on(EVENTS.newTask, handler)
+      return () => {
+        ipcRenderer.removeListener(EVENTS.newTask, handler)
+      }
+    }
   },
   data: {
     backup: () => ipcRenderer.invoke(CHANNELS.dataBackup),

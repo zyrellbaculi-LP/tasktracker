@@ -1,0 +1,7 @@
+<!-- TaskTracker app icon (PLAN 8.5): Indigo dark tile, check-wave stroke. Source for `npm run icons`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
+  <rect width="24" height="24" rx="6.5" fill="#7C8CFF"/>
+  <g transform="translate(4.56 4.56) scale(0.62)">
+    <path d="M3.5 12.5 8 17l4.5-8.5L15 13l5.5-8.5" fill="none" stroke="#0E1120" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

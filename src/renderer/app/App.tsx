@@ -49,6 +49,8 @@ function Shell() {
   }, [changeTab])
   const onNameFocused = useCallback(() => setFocusName(false), [])
   useAppShortcuts(changeTab, onNewTask)
+  // The tray's "Log a task…" does what Ctrl+N does (PLAN 7.6).
+  useEffect(() => window.api.app.onNewTask(onNewTask), [onNewTask])
 
   return (
     // Reduced motion (Windows setting or Settings → Animations): no movement anywhere.

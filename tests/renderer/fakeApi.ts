@@ -29,6 +29,10 @@ export interface FakeApi extends Api {
   dataAnswers: Partial<Record<DataTool, string | boolean | null | Error>>
   /** Every data tool call, in order. */
   dataCalls: unknown[][]
+  /** Fires the tray's "Log a task…" as the main process would. */
+  emitNewTask(): void
+  /** How many "Log a task…" listeners are subscribed. */
+  newTaskListenerCount(): number
 }
 
 export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
@@ -43,6 +47,7 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
   const titleBarThemes: ThemeClass[] = []
   const dataAnswers: FakeApi['dataAnswers'] = {}
   const dataCalls: unknown[][] = []
+  const newTaskListeners = new Set<() => void>()
   const tool =
     (name: DataTool, fallback: string | boolean | null) =>
     async (...args: unknown[]) => {
@@ -111,6 +116,16 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
       setTitleBarTheme: (themeClass) => invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
       dataPath: () => invoke(CHANNELS.systemDataPath)
     },
+    app: {
+      onNewTask: (listener) => {
+        newTaskListeners.add(listener)
+        return () => newTaskListeners.delete(listener)
+      }
+    },
+    emitNewTask: () => {
+      for (const listener of newTaskListeners) listener()
+    },
+    newTaskListenerCount: () => newTaskListeners.size,
     data: {
       backup: () => invoke(CHANNELS.dataBackup),
       restore: () => invoke(CHANNELS.dataRestore),

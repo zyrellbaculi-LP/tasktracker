@@ -21,3 +21,9 @@ export const CHANNELS = {
 } as const
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]
+
+/** Messages the main process sends to the window (no reply). */
+export const EVENTS = {
+  /** The tray's "Log a task…": go to Today and focus Task Name. */
+  newTask: 'app:newTask'
+} as const

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { App } from '@renderer/app/App'
-import { installFakeApi } from './fakeApi'
+import { installFakeApi, type FakeApi } from './fakeApi'
 
 async function renderApp() {
   installFakeApi({ 'profile.username': 'Zyzy' })
@@ -52,6 +52,22 @@ describe('App shell', () => {
     await user.keyboard('{Control>}n{/Control}')
     expect(await panel('Today')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveFocus())
+  })
+
+  it('the tray\'s "Log a task…" goes to Today and focuses Task Name', async () => {
+    const user = await renderApp()
+    await user.keyboard('{Control>}2{/Control}')
+    await panel('History')
+    act(() => (window.api as FakeApi).emitNewTask())
+    expect(await panel('Today')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveFocus())
+  })
+
+  it('stops listening to the tray when it unmounts', async () => {
+    await renderApp()
+    expect((window.api as FakeApi).newTaskListenerCount()).toBe(1)
+    cleanup()
+    expect((window.api as FakeApi).newTaskListenerCount()).toBe(0)
   })
 
   it('Ctrl+N on Today focuses Task Name', async () => {

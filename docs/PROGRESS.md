@@ -12,8 +12,8 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
 | 6 Account and settings | `phase-6-account` | done |
 | 7 Data tools (Excel, PDF, backup, restore) | `phase-7-data` | done |
 | 8 Theme decoration and motion polish | `phase-8-polish` | done |
-| 9 Tray, startup and packaging | — | next |
-| 10 Tests and hardening | — | not started |
+| 9 Tray, startup and packaging | `phase-9-packaging` | done |
+| 10 Tests and hardening | — | next |
 
 ## Phase 7 in brief
 
@@ -46,8 +46,21 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
 - **Launch:** a splash, then the panels slide in and the cards stagger.
 - **Reduced motion:** turns all of these off. It follows the Windows setting or Settings → Animations.
 
-## Next: Phase 9
+## Phase 9 in brief
 
-Phase 9 covers the tray menu, minimise to tray, the single-instance lock, starting with `--hidden`, the icons and the NSIS installer. See PLAN.md §12.
+- **Tray:** the menu has Open TaskTracker, Log a task… and Quit. A left-click on the icon opens the window.
+- **Closing the window:** hides it to the tray when "Minimise to tray on close" is on.
+- **One copy at a time:** a second launch brings the existing window forward.
+- **Launch at startup:** starts hidden in the tray, using the `--hidden` argument.
+- **Icons:** `npm run icons` generates them from `resources/icon.svg`.
+- **Installer:** `npm run dist` builds `dist/TaskTracker-Setup-<version>.exe`. It installs per user with no admin rights, and it is unsigned, so SmartScreen warns on first run.
+- **Uninstall:** removes the startup entry and keeps `%APPDATA%\TaskTracker`.
 
-The test-only `TASKTRACKER_EXPORT_DIR` hook belongs to Phase 10.
+## Next: Phase 10 (last)
+
+Phase 10 covers:
+- a Playwright-Electron smoke test, with the test-only `TASKTRACKER_EXPORT_DIR` hook;
+- a performance check with about 500 tasks in a month;
+- a CSP check.
+
+See PLAN.md §12.

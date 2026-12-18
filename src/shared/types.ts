@@ -103,6 +103,11 @@ export interface Api {
     /** Where the database is saved, with the AppData folder shown as %AppData%. */
     dataPath(): Promise<string>
   }
+  /** Messages from the main process. */
+  app: {
+    /** The tray's "Log a task…". Returns a function that stops listening. */
+    onNewTask(listener: () => void): () => void
+  }
   /** Each opens a native dialog; null (or false) means the user cancelled. */
   data: {
     /** Resolves with where the backup was saved. */

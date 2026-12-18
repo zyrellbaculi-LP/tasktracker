@@ -1,0 +1,36 @@
+# Windows installer (PLAN 13). Build with `npm run dist`; output in dist/.
+appId: com.brainwavebpo.tasktracker
+productName: TaskTracker
+copyright: Copyright © 2026 Brainwave BPO Inc.
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+# Icons the main process loads at runtime (window, tray), beside app.asar.
+extraResources:
+  - from: resources
+    to: .
+    filter: [icon.ico, icon.png, tray.png, tray@2x.png]
+asarUnpack:
+  - '**/node_modules/better-sqlite3/**'
+# better-sqlite3 13 ships an N-API binary that already works in Electron; a rebuild needs C++ tools.
+npmRebuild: false
+# Package the Electron already in node_modules instead of downloading it again.
+electronDist: node_modules/electron/dist
+win:
+  target: nsis
+  icon: resources/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: TaskTracker
+  artifactName: TaskTracker-Setup-${version}.${ext}
+  # Keep the user's tasks and settings in %APPDATA%\TaskTracker on uninstall.
+  deleteAppDataOnUninstall: false
+  include: resources/installer.nsh

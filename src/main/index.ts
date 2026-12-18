@@ -1,16 +1,27 @@
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type Tray } from 'electron'
+import { EVENTS } from '@shared/ipc'
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { createDataService, type DataServiceDeps } from './data'
 import { registerIpc } from './ipc'
+import { closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
 import { displayDataPath } from './paths'
 import { DataStore } from './store'
+import { createTray } from './tray'
 
 const TITLE_BAR_HEIGHT = 36
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
 
 let store: DataStore | undefined
+let tray: Tray | undefined
+/** Set once the app is really quitting, so closing the window no longer hides it. */
+let quitting = false
+/** Started by the Windows login item: stay in the tray until opened. */
+const hiddenStart = startsHidden(process.argv)
+
+/** Icons: beside the app when installed, in ./resources during development. */
+const resourcesDir = () => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
 let mainWindow: BrowserWindow | undefined
 /** The theme the window opens in; read from settings so a light theme doesn't flash dark. */
 let startupTheme: ThemeClass = 'indigo-d'
@@ -34,7 +45,7 @@ function applyWindowTheme(themeClass: ThemeClass): void {
  */
 function applyLaunchAtStartup(openAtLogin: boolean): void {
   if (!app.isPackaged) return
-  app.setLoginItemSettings({ openAtLogin, args: ['--hidden'] })
+  app.setLoginItemSettings({ openAtLogin, args: [HIDDEN_ARG] })
 }
 
 /**
@@ -134,6 +145,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 700,
     show: false,
     title: 'TaskTracker',
+    icon: join(resourcesDir(), 'icon.ico'),
     backgroundColor: THEME_CHROME[startupTheme].bg,
     // Hidden title bar + native overlay buttons keeps Windows 11 Snap Layouts (PLAN section 7).
     titleBarStyle: 'hidden',
@@ -150,7 +162,17 @@ function createMainWindow(): BrowserWindow {
   })
 
   mainWindow = win
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    if (!hiddenStart) win.show()
+  })
+  // Closing hides to the tray when "Minimise to tray on close" is on (PLAN 7.6).
+  win.on('close', (event) => {
+    const minimiseToTray = store?.settings.getAll()['behaviour.minimiseToTray'] ?? false
+    if (closeAction({ minimiseToTray, quitting }) === 'hide') {
+      event.preventDefault()
+      win.hide()
+    }
+  })
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = undefined
   })
@@ -162,6 +184,22 @@ function createMainWindow(): BrowserWindow {
   }
 
   return win
+}
+
+/** Brings the window back from the tray, the taskbar or behind other windows. */
+function showWindow(): BrowserWindow {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : createMainWindow()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  return win
+}
+
+/** The tray's "Log a task…": open the window on Today with Task Name focused. */
+function newTask(): void {
+  const { webContents } = showWindow()
+  if (webContents.isLoading()) webContents.once('did-finish-load', () => webContents.send(EVENTS.newTask))
+  else webContents.send(EVENTS.newTask)
 }
 
 /** Lock down every web contents: no new windows, no navigation away, no webviews. */
@@ -182,10 +220,17 @@ function hardenWebContents(): void {
   session.defaultSession.setPermissionCheckHandler(() => false)
 }
 
-
 app.setAppUserModelId('com.brainwavebpo.tasktracker')
 
-void app.whenReady().then(() => {
+// One TaskTracker at a time: a second launch brings the first one forward (PLAN 7.6).
+const primary = app.requestSingleInstanceLock()
+if (!primary) app.quit()
+app.on('second-instance', () => showWindow())
+app.on('before-quit', () => {
+  quitting = true
+})
+
+if (primary) void app.whenReady().then(() => {
   hardenWebContents()
   try {
     startDataLayer()
@@ -196,6 +241,11 @@ void app.whenReady().then(() => {
     return
   }
   createMainWindow()
+  tray = createTray(resourcesDir(), {
+    open: () => void showWindow(),
+    newTask,
+    quit: () => app.quit()
+  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
@@ -203,11 +253,13 @@ void app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
+  tray?.destroy()
+  tray = undefined
   store?.close()
   store = undefined
 })
 
 app.on('window-all-closed', () => {
-  // Phase 9 adds minimise-to-tray; until then closing the window quits.
+  // Only reached when the window really closed (minimise to tray off, or quitting).
   app.quit()
 })
