@@ -76,6 +76,12 @@ export function createDataService(deps: DataServiceDeps): DataService {
     const { start, end } = weekRange(weekKey)
     return deps.store.tasks.byRange(toIsoDate(start), toIsoDate(end))
   }
+  /** The report's "Prepared by", once a name has been set. */
+  const reportProfile = () => {
+    const settings = deps.store.settings.getAll()
+    const name = settings['profile.username']
+    return name ? { name, avatar: settings['profile.avatar'] } : undefined
+  }
 
   return {
     backup: () =>
@@ -104,7 +110,7 @@ export function createDataService(deps: DataServiceDeps): DataService {
 
     exportWeekPdf: (weekKey) =>
       save(weekPdfName(weekKey), PDF_FILTER, async (target) =>
-        writeAtomically(target, await deps.renderPdf(weekReportHtml(weekKey, weekTasks(weekKey), deps.now())))
+        writeAtomically(target, await deps.renderPdf(weekReportHtml(weekKey, weekTasks(weekKey), deps.now(), reportProfile())))
       ),
 
     exportAllXlsx: () =>

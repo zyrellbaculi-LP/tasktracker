@@ -4,9 +4,17 @@
  * escaped, and the page's CSP lets it load nothing.
  */
 import { format, getISOWeek } from 'date-fns'
+import { initialOf, type Avatar } from '@shared/profile'
 import type { Task, TypeCounts } from '@shared/types'
 import { parseIsoDate, weekRange } from '@shared/week'
 import { summariseWeek } from '@shared/weekSummary'
+import { ANIMAL_SVG } from './animalSvgs'
+
+/** Who the report is for: shown as "Prepared by" with their avatar. */
+export interface ReportProfile {
+  name: string
+  avatar: Avatar
+}
 
 export const REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
 
@@ -31,7 +39,10 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .name { font-size: 15pt; font-weight: 700; letter-spacing: -0.02em; }
 .name span { color: #4f5bd5; }
 .by { font-size: 8pt; color: #555c7a; }
-.meta { text-align: right; font-size: 9pt; color: #555c7a; }
+.meta { display: flex; align-items: center; gap: 8pt; text-align: right; font-size: 9pt; color: #555c7a; }
+.meta b { color: #151829; font-weight: 600; }
+.avatar { display: inline-grid; place-items: center; width: 26pt; height: 26pt; border-radius: 50%; object-fit: cover; }
+.avatar.initial { background: #4f5bd5; color: #ffffff; font-weight: 700; font-size: 12pt; }
 h1 { margin: 18pt 0 2pt; font-size: 19pt; letter-spacing: -0.02em; }
 .range { margin: 0 0 14pt; color: #555c7a; }
 .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7pt; margin-bottom: 18pt; }
@@ -66,7 +77,16 @@ function row(task: Task): string {
   return `<tr><td class="time">${esc(task.time)}</td><td>${esc(task.taskName)}</td><td class="type"><span class="badge ${task.type}">${TYPE_LABEL[task.type]}</span></td><td>${esc(task.title)}</td><td class="notes">${esc(task.notes)}</td></tr>`
 }
 
-export function weekReportHtml(weekKey: string, tasks: Task[], generatedAt: Date): string {
+function avatarHtml({ name, avatar }: ReportProfile): string {
+  if (avatar === null) return `<span class="avatar initial">${esc(initialOf(name))}</span>`
+  const src =
+    avatar.kind === 'image'
+      ? avatar.dataUrl
+      : `data:image/svg+xml;base64,${Buffer.from(ANIMAL_SVG[avatar.id]).toString('base64')}`
+  return `<img class="avatar" src="${esc(src)}" alt="">`
+}
+
+export function weekReportHtml(weekKey: string, tasks: Task[], generatedAt: Date, profile?: ReportProfile): string {
   const { start, end } = weekRange(weekKey)
   const week = getISOWeek(start)
   const range = `${format(start, 'd MMM')} – ${format(end, 'd MMM yyyy')}`
@@ -97,7 +117,11 @@ export function weekReportHtml(weekKey: string, tasks: Task[], generatedAt: Date
 <body>
 <header>
   <div class="brand"><div class="tile">${LOGO}</div><div><div class="name">Task<span>Tracker</span></div><div class="by">Powered by Brainwave BPO Inc.</div></div></div>
-  <div class="meta">Generated ${esc(format(generatedAt, 'd MMM yyyy, HH:mm'))}</div>
+  <div class="meta">${
+    profile
+      ? `<div>Prepared by <b>${esc(profile.name)}</b><br>Generated ${esc(format(generatedAt, 'd MMM yyyy, HH:mm'))}</div>${avatarHtml(profile)}`
+      : `<div>Generated ${esc(format(generatedAt, 'd MMM yyyy, HH:mm'))}</div>`
+  }</div>
 </header>
 <h1>Week ${week} report</h1>
 <p class="range">${esc(range)}</p>

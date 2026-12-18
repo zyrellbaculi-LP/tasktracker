@@ -3,7 +3,7 @@
  * mouse wheel (arrow keys move it too). "Use photo" returns a 256px PNG data URL.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
-import { clampOffset, MAX_ZOOM, renderAvatar, type Offset } from '../../lib/avatar'
+import { clampOffset, MAX_ZOOM, renderAvatar, type Offset } from '../lib/avatar'
 
 export const CROP_VIEWPORT = 240
 const KEY_STEP = 10
@@ -17,7 +17,7 @@ interface Props {
   onCancel(): void
 }
 
-export function AvatarCropDialog({ image, src, onUse, onCancel }: Props) {
+export function CropDialog({ image, src, onUse, onCancel }: Props) {
   const ids = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [zoom, setZoom] = useState(1)

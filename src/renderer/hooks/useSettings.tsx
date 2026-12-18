@@ -9,6 +9,8 @@ import type { SettingKey, Settings } from '@shared/types'
 interface SettingsContextValue {
   settings: Settings
   update<K extends SettingKey>(key: K, value: Settings[K]): Promise<void>
+  /** Reads everything again, after the main process changed several values (onboarding). */
+  reload(): Promise<void>
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
@@ -49,7 +51,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [settings]
   )
 
-  const value = useMemo(() => (settings ? { settings, update } : null), [settings, update])
+  const reload = useCallback(async () => {
+    setSettings(await window.api.settings.getAll())
+  }, [])
+
+  const value = useMemo(() => (settings ? { settings, update, reload } : null), [settings, update, reload])
 
   if (loadError) {
     return (

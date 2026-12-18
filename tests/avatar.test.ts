@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AVATAR_SIZE, clampOffset, cropRect } from '@renderer/lib/avatar'
+import { AVATAR_SIZE, clampOffset, cropRect, dataUrlToBlob } from '@renderer/lib/avatar'
 
 // An 800x600 photo in a 240px crop circle: at zoom 1 the short side fills it (scale 0.4).
 const img = { width: 800, height: 600 }
@@ -37,5 +37,18 @@ describe('clampOffset', () => {
     // zoom 2: shown 640x480 → room of 200 and 120 each side
     expect(clampOffset(img, V, 2, { x: 500, y: -500 })).toEqual({ x: 200, y: -120 })
     expect(clampOffset(img, V, 2, { x: 10, y: 20 })).toEqual({ x: 10, y: 20 })
+  })
+})
+
+describe('dataUrlToBlob', () => {
+  it('decodes a base64 data URL into a typed blob, without fetch', async () => {
+    const blob = dataUrlToBlob('data:image/jpeg;base64,AQID/w==')
+    expect(blob.type).toBe('image/jpeg')
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([1, 2, 3, 255])
+  })
+
+  it('refuses anything that is not a base64 image data URL', () => {
+    expect(() => dataUrlToBlob('https://example.com/a.png')).toThrow()
+    expect(() => dataUrlToBlob('data:text/html;base64,PGI+')).toThrow()
   })
 })

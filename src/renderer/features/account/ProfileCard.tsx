@@ -1,22 +1,16 @@
 /**
- * "Your profile" (PLAN 7.4): a 128px avatar with a camera button (PNG/JPG, cropped
- * to a circle and stored as a 256px PNG), and the username with Save profile.
+ * "Your profile" (PLAN 7.4, Phase 11 section 4.2): a 128px avatar whose camera
+ * button opens a "Change picture" popover (the same AvatarPicker as Welcome, plus
+ * Remove picture), and the username with Save profile.
  */
 import { Camera } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { USERNAME_MAX, cleanUsername, isValidUsername, type Avatar as AvatarValue } from '@shared/profile'
 import { Avatar } from '../../components/Avatar'
+import { AvatarPicker } from '../../components/AvatarPicker'
 import { FIELD, FIELD_ERROR, LABEL } from '../../components/fieldStyles'
 import { useToast } from '../../components/Toast'
 import { useSettings } from '../../hooks/useSettings'
-import { AvatarCropDialog } from './AvatarCropDialog'
-
-export const USERNAME_MAX = 40
-const ACCEPTED = ['image/png', 'image/jpeg']
-
-interface Photo {
-  image: ImageBitmap
-  src: string
-}
 
 export function ProfileCard() {
   const ids = useId()
@@ -25,54 +19,56 @@ export function ProfileCard() {
   const [name, setName] = useState(settings['profile.username'])
   const [nameError, setNameError] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const [photo, setPhoto] = useState<Photo | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const cameraRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(false)
   const avatar = settings['profile.avatar']
 
-  // Free the decoded photo and its object URL when the dialog closes.
+  // Focus goes back to the camera button when the popover closes.
   useEffect(() => {
-    if (!photo) return
-    return () => {
-      photo.image.close()
-      URL.revokeObjectURL(photo.src)
-    }
-  }, [photo])
+    if (wasOpen.current && !pickerOpen) cameraRef.current?.focus()
+    wasOpen.current = pickerOpen
+  }, [pickerOpen])
 
-  const onFile = async (file: File | undefined) => {
-    if (fileRef.current) fileRef.current.value = '' // choosing the same file again still fires
-    if (!file) return
-    setPhotoError(null)
-    if (!ACCEPTED.includes(file.type)) {
-      setPhotoError('Choose a PNG or JPG image')
-      return
+  // A click outside closes it (the crop dialog is inside it in the DOM).
+  useEffect(() => {
+    if (!pickerOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!popoverRef.current?.contains(target) && !cameraRef.current?.contains(target)) setPickerOpen(false)
     }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [pickerOpen])
+
+  const choose = async (next: AvatarValue) => {
+    setPickerOpen(false)
+    setPhotoError(null)
     try {
-      const image = await createImageBitmap(file)
-      setPhoto({ image, src: URL.createObjectURL(file) })
+      await update('profile.avatar', next)
     } catch {
-      setPhotoError('That image couldn’t be opened')
+      setPhotoError('The picture couldn’t be saved')
     }
   }
 
-  const saveAvatar = async (dataUrl: string | null) => {
-    setPhoto(null)
-    try {
-      await update('profile.avatar', dataUrl)
-    } catch {
-      setPhotoError('The photo couldn’t be saved')
-    }
+  const onPopoverKeyDown = (event: KeyboardEvent) => {
+    // While the crop dialog is open, Esc only closes the crop.
+    if (event.key !== 'Escape' || popoverRef.current?.querySelector('dialog[open]')) return
+    event.stopPropagation()
+    setPickerOpen(false)
   }
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const trimmed = name.trim()
-    if (trimmed === '') {
+    if (!isValidUsername(name)) {
       setNameError('Username is required')
       return
     }
+    const clean = cleanUsername(name)
     try {
-      await update('profile.username', trimmed)
-      setName(trimmed)
+      await update('profile.username', clean)
+      setName(clean)
       show({ message: 'Profile saved' })
     } catch (cause) {
       setNameError(cause instanceof Error ? cause.message : String(cause))
@@ -88,45 +84,54 @@ export function ProfileCard() {
         Your profile
       </h2>
 
-      <div className="flex flex-col items-center gap-3">
+      <div className="relative flex flex-col items-center gap-3">
         <div className="relative rounded-full border-2 border-bd p-1.5">
-          <Avatar name={settings['profile.username']} src={avatar} size={128} />
+          <Avatar avatar={avatar} name={settings['profile.username']} size={128} />
           <button
+            ref={cameraRef}
             type="button"
-            aria-label="Change photo"
-            onClick={() => fileRef.current?.click()}
+            aria-label="Change picture"
+            aria-haspopup="dialog"
+            aria-expanded={pickerOpen}
+            aria-controls={pickerOpen ? `${ids}-picker` : undefined}
+            onClick={() => setPickerOpen((open) => !open)}
             className="absolute right-0 bottom-0 grid size-11 place-items-center rounded-full border-2 border-sf bg-tx text-bg transition-transform hover:-translate-y-px active:scale-[0.97]"
           >
             <Camera className="size-[18px]" aria-hidden />
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            aria-label="Choose a photo"
-            accept="image/png,image/jpeg"
-            tabIndex={-1}
-            onChange={(event) => void onFile(event.target.files?.[0])}
-            className="sr-only"
-          />
         </div>
         <p className="text-center text-[12px] leading-relaxed text-mt">
-          PNG or JPG, cropped to a circle.
+          Pick a buddy, or a PNG or JPG cropped to a circle.
           <br />
           Stored only on this computer.
         </p>
-        {avatar && (
-          <button
-            type="button"
-            onClick={() => void saveAvatar(null)}
-            className="text-[12px] font-medium text-mt underline-offset-2 hover:text-tx hover:underline"
-          >
-            Remove photo
-          </button>
-        )}
         {photoError && (
           <p role="alert" className="text-[12px] font-medium text-er">
             {photoError}
           </p>
+        )}
+
+        {pickerOpen && (
+          <div
+            ref={popoverRef}
+            id={`${ids}-picker`}
+            role="dialog"
+            aria-label="Change picture"
+            onKeyDown={onPopoverKeyDown}
+            className="neon absolute top-[150px] z-30 flex w-[312px] flex-col gap-3 rounded-2xl border border-ac bg-sf p-4 shadow-[var(--shadow-popover)]"
+          >
+            <p className="text-[14px] font-semibold text-tx">Change picture</p>
+            <AvatarPicker value={avatar} onChange={(next) => void choose(next)} compact autoFocus />
+            {avatar !== null && (
+              <button
+                type="button"
+                onClick={() => void choose(null)}
+                className="self-start text-[13px] font-medium text-mt underline-offset-2 hover:text-tx hover:underline"
+              >
+                Remove picture
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -161,15 +166,6 @@ export function ProfileCard() {
           Save profile
         </button>
       </form>
-
-      {photo && (
-        <AvatarCropDialog
-          image={photo.image}
-          src={photo.src}
-          onUse={(dataUrl) => void saveAvatar(dataUrl)}
-          onCancel={() => setPhoto(null)}
-        />
-      )}
     </section>
   )
 }

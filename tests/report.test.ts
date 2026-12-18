@@ -75,3 +75,31 @@ describe('weekReportHtml', () => {
     expect(empty).toContain('Busiest day —')
   })
 })
+
+describe('weekReportHtml: prepared by (Phase 11)', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgo='
+
+  it('names the user with their initial when there is no picture', () => {
+    const html = weekReportHtml('2026-W51', [], GENERATED, { name: 'zyzy', avatar: null })
+    expect(text(html)).toContain('Prepared by zyzy')
+    expect(html).toContain('<span class="avatar initial">Z</span>')
+  })
+
+  it('embeds a photo as a data URL image', () => {
+    const html = weekReportHtml('2026-W51', [], GENERATED, { name: 'Zyzy', avatar: { kind: 'image', dataUrl: PNG } })
+    expect(html).toContain(`<img class="avatar" src="${PNG}" alt="">`)
+  })
+
+  it('embeds an animal as an inline SVG data URL, which the CSP allows', () => {
+    const html = weekReportHtml('2026-W51', [], GENERATED, { name: 'Zyzy', avatar: { kind: 'animal', id: 'panda' } })
+    const src = /<img class="avatar" src="(data:image\/svg\+xml;base64,[^"]+)"/.exec(html)?.[1]
+    expect(src).toBeDefined()
+    expect(Buffer.from(src!.split(',')[1]!, 'base64').toString()).toContain("aria-label=\"Panda\"")
+  })
+
+  it('escapes the name', () => {
+    const html = weekReportHtml('2026-W51', [], GENERATED, { name: '<b>Zy</b>', avatar: null })
+    expect(html).toContain('Prepared by <b>&lt;b&gt;Zy&lt;/b&gt;</b>')
+    expect(html).not.toContain('<b>Zy</b>')
+  })
+})

@@ -98,9 +98,16 @@ describe('Header', () => {
 
   it('avatar pill shows the profile picture when there is one', async () => {
     const png = 'data:image/png;base64,iVBORw0KGgo='
-    await renderHeader({ 'profile.username': 'Zyzy', 'profile.avatar': png })
+    await renderHeader({ 'profile.username': 'Zyzy', 'profile.avatar': { kind: 'image', dataUrl: png } })
     const pill = screen.getByRole('button', { name: 'Zyzy, open Account' })
     expect(pill.querySelector('img')).toHaveAttribute('src', png)
+    expect(within(pill).queryByText('Z')).not.toBeInTheDocument()
+  })
+
+  it('avatar pill shows a chosen animal', async () => {
+    await renderHeader({ 'profile.username': 'Zyzy', 'profile.avatar': { kind: 'animal', id: 'panda' } })
+    const pill = screen.getByRole('button', { name: 'Zyzy, open Account' })
+    expect(pill.querySelector('img')?.getAttribute('src')).toMatch(/aria-label='Panda'/)
     expect(within(pill).queryByText('Z')).not.toBeInTheDocument()
   })
 })

@@ -12,7 +12,7 @@ beforeEach(() => {
   repo = createSettingsRepo(db)
 })
 
-const PNG = 'data:image/png;base64,iVBORw0KGgo='
+const PNG = { kind: 'image', dataUrl: 'data:image/png;base64,iVBORw0KGgo=' } as const
 
 describe('settings', () => {
   it('returns the defaults on a fresh database', () => {
@@ -45,8 +45,11 @@ describe('settings', () => {
     ['profile.username', ''],
     ['profile.username', '   '],
     ['profile.username', 'x'.repeat(41)],
-    ['profile.avatar', 'data:image/jpeg;base64,abc'],
-    ['profile.avatar', 'https://example.com/me.png'],
+    ['profile.username', '\u0000\u0007'],
+    ['profile.avatar', 'data:image/png;base64,abc'],
+    ['profile.avatar', { kind: 'image', dataUrl: 'data:image/jpeg;base64,abc' }],
+    ['profile.avatar', { kind: 'animal', id: 'dog' }],
+    ['onboarding.completedAt', 'yesterday'],
     ['theme.palette', 'neon'],
     ['theme.mode', 'auto'],
     ['behaviour.animations', 'yes'],
@@ -64,5 +67,46 @@ describe('settings', () => {
     db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('theme.palette', '{not json')
     db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('theme.mode', JSON.stringify('purple'))
     expect(repo.getAll()).toMatchObject({ 'theme.palette': 'indigo', 'theme.mode': 'dark' })
+  })
+
+  it('starts with no username and onboarding not done', () => {
+    expect(repo.getAll()).toMatchObject({ 'profile.username': '', 'onboarding.completedAt': null })
+  })
+
+  it('strips control characters from the username', () => {
+    expect(repo.set('profile.username', ' Zy\u0000zy\n')).toBe('Zyzy')
+  })
+
+  it('saves an animal avatar', () => {
+    repo.set('profile.avatar', { kind: 'animal', id: 'panda' })
+    expect(createSettingsRepo(db).getAll()['profile.avatar']).toEqual({ kind: 'animal', id: 'panda' })
+  })
+
+  it('reads an old string avatar that missed the migration as no picture', () => {
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('profile.avatar', JSON.stringify(PNG.dataUrl))
+    expect(repo.getAll()['profile.avatar']).toBeNull()
+  })
+
+  describe('setMany', () => {
+    it('saves every value and returns the normalised ones', () => {
+      const stored = repo.setMany({
+        'profile.username': '  Zyzy ',
+        'profile.avatar': { kind: 'animal', id: 'fox' },
+        'onboarding.completedAt': '2026-12-18T09:00:00.000Z'
+      })
+      expect(stored['profile.username']).toBe('Zyzy')
+      expect(createSettingsRepo(db).getAll()).toMatchObject({
+        'profile.username': 'Zyzy',
+        'profile.avatar': { kind: 'animal', id: 'fox' },
+        'onboarding.completedAt': '2026-12-18T09:00:00.000Z'
+      })
+    })
+
+    it('saves nothing when any value is invalid', () => {
+      expect(() =>
+        repo.setMany({ 'profile.username': 'Zyzy', 'profile.avatar': { kind: 'animal', id: 'dog' } as never })
+      ).toThrow()
+      expect(repo.getAll()).toEqual(DEFAULT_SETTINGS)
+    })
   })
 })

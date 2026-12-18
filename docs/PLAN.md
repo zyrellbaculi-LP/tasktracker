@@ -467,6 +467,10 @@ Defaults: easing `[0.2, 0.8, 0.2, 1]`. Durations: 200ms for micro-interactions, 
 **Phase 10: Tests and hardening**
 - Playwright-Electron smoke test: log a task → it appears on Today → it appears in History's popover → export the week. Playwright can't click native save dialogs, so a test-only env var (e.g. `TASKTRACKER_EXPORT_DIR`) skips the dialog and writes straight to a temp folder. Then perf checks (opening a month with about 500 tasks feels instant) and a CSP check.
 
+**Phase 11: First-run welcome and profile setup**
+- One-time onboarding (username → avatar → all set) per `docs/PHASE-11-ONBOARDING.md`, mockups `08`–`10`; tagged `Avatar` setting with five bundled animal avatars; migration v2; `onboarding.status/complete` and `profile.pickImage` IPC; shared `Avatar` and `AvatarPicker`, reused in Account's "Change picture" popover and the PDF report.
+- ✅ A fresh install opens on Welcome with no header or shortcuts; an empty name can't continue; Skip leaves the initial; Start tracking opens Today and a restart skips Welcome. ✅ An existing install with a username and tasks upgrades without onboarding, and an old photo still shows.
+
 ---
 
 ## 13. Packaging notes (`electron-builder.yml`)

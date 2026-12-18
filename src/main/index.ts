@@ -1,14 +1,17 @@
+import { readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, session, shell, type Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, session, shell } from 'electron'
 import { EVENTS } from '@shared/ipc'
+import { needsOnboarding } from '@shared/profile'
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { createDataService, type DataServiceDeps } from './data'
 import { registerIpc } from './ipc'
-import { alignedCenter, closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
+import { alignedCenter, closeAction, HIDDEN_ARG, showOnLaunch, startsHidden } from './lifecycle'
 import { displayDataPath } from './paths'
 import { DataStore, isDamagedDatabase, moveAside } from './store'
 import { testOverrides } from './testHooks'
-import { createTray } from './tray'
+import { IMAGE_EXTENSIONS, pickImage } from './pickImage'
+import { createTray, type AppTray } from './tray'
 
 const TITLE_BAR_HEIGHT = 36
 /** PLAN 7: the window opens at 1280×800. */
@@ -20,7 +23,7 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 const overrides = testOverrides(process.env, app.isPackaged)
 
 let store: DataStore | undefined
-let tray: Tray | undefined
+let tray: AppTray | undefined
 /** Set once the app is really quitting, so closing the window no longer hides it. */
 let quitting = false
 /** Started by the Windows login item: stay in the tray until opened. */
@@ -71,13 +74,40 @@ async function renderPdf(html: string): Promise<Uint8Array> {
   }
 }
 
+const parent = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined)
+/** Shows a native dialog over the main window when there is one. */
+const withParent = <T>(show: (win: BrowserWindow) => Promise<T>, alone: () => Promise<T>) => {
+  const win = parent()
+  return win ? show(win) : alone()
+}
+
+/** True while first-run setup hasn't been finished (Phase 11). */
+const onboardingNeeded = () => (store ? needsOnboarding(store.settings.getAll()) : false)
+
+/** "Upload photo": the native open dialog, then the file as a data URL (Phase 11). */
+function pickProfileImage(): Promise<string | null> {
+  return pickImage({
+    async showOpen() {
+      const options = {
+        title: 'Choose a profile picture',
+        defaultPath: app.getPath('pictures'),
+        filters: [{ name: 'Images', extensions: [...IMAGE_EXTENSIONS] }],
+        properties: ['openFile' as const]
+      }
+      const result = await withParent((win) => dialog.showOpenDialog(win, options), () => dialog.showOpenDialog(options))
+      return result.canceled ? null : (result.filePaths[0] ?? null)
+    },
+    fileSize: async (path) => (await stat(path)).size,
+    readFile: (path) => readFile(path),
+    async warn(message) {
+      const options = { type: 'warning' as const, title: 'Profile picture', message, buttons: ['OK'], noLink: true }
+      await withParent((win) => dialog.showMessageBox(win, options), () => dialog.showMessageBox(options))
+    }
+  })
+}
+
 /** The data tools' native dialogs, parented to the main window. */
 function dataServiceDeps(dataStore: DataStore): DataServiceDeps {
-  const parent = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined)
-  const withParent = <T>(show: (win: BrowserWindow) => Promise<T>, alone: () => Promise<T>) => {
-    const win = parent()
-    return win ? show(win) : alone()
-  }
   return {
     store: dataStore,
     now: () => new Date(),
@@ -115,6 +145,7 @@ function dataServiceDeps(dataStore: DataStore): DataServiceDeps {
     afterRestore: () => {
       // The restored settings decide the Windows startup entry, as they do at launch.
       applyLaunchAtStartup(dataStore.settings.getAll()['behaviour.launchAtStartup'])
+      tray?.setCanLogTask(!onboardingNeeded())
       parent()?.webContents.reload()
     },
     reveal: (path) => shell.showItemInFolder(path)
@@ -144,7 +175,10 @@ function startDataLayer(): void {
       if (key === 'behaviour.launchAtStartup') applyLaunchAtStartup(value === true)
     },
     dataPath: () => displayDataPath(dbFile, app.getPath('appData')),
-    data: createDataService(dataServiceDeps(dataStore))
+    data: createDataService(dataServiceDeps(dataStore)),
+    now: () => new Date(),
+    onOnboardingComplete: () => tray?.setCanLogTask(true),
+    profile: { pickImage: pickProfileImage }
   })
 }
 
@@ -217,7 +251,7 @@ function createMainWindow(): BrowserWindow {
 
   mainWindow = win
   win.once('ready-to-show', () => {
-    if (!hiddenStart) win.show()
+    if (showOnLaunch({ hidden: hiddenStart, onboardingNeeded: onboardingNeeded() })) win.show()
   })
   // Closing hides to the tray when "Minimise to tray on close" is on (PLAN 7.6).
   win.on('close', (event) => {
@@ -295,11 +329,15 @@ if (primary) void app.whenReady().then(() => {
     return
   }
   createMainWindow()
-  tray = createTray(resourcesDir(), {
-    open: () => void showWindow(),
-    newTask,
-    quit: () => app.quit()
-  })
+  tray = createTray(
+    resourcesDir(),
+    {
+      open: () => void showWindow(),
+      newTask,
+      quit: () => app.quit()
+    },
+    !onboardingNeeded()
+  )
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow()

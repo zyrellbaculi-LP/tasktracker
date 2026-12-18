@@ -33,6 +33,7 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
 
 | | |
 |---|---|
+| **Quick setup** | A short welcome on first launch asks for your name, then lets you pick one of five animal avatars or crop your own photo. You can change it anytime in Account. |
 | **Fast logging** | Enter a task name, choose **Course** or **Assignment**, add a title and optional notes, then save with `Ctrl+Enter`. Titles you used before are suggested as you type. |
 | **Today at a glance** | Today's tasks appear as cards with their times, beside counts by type and a bar chart of the current week. |
 | **History calendar** | A month view shows how many tasks you logged each day. Click a day to see its tasks, filter by type, and edit, move or delete any entry, with Undo. |
@@ -87,6 +88,8 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
 **Uninstalling:** use **Settings → Apps → Installed apps**. Your data is kept in case you reinstall. To remove it as well, delete `%AppData%\TaskTracker`.
 
 ## Using TaskTracker
+
+On first launch, a short welcome asks for your name (required) and a profile picture (optional). It takes under a minute and never shows again.
 
 The app has three screens: **Today** and **History** in the header, and **Account**, which opens from your name on the right.
 

@@ -33,9 +33,22 @@ export interface FakeApi extends Api {
   emitNewTask(): void
   /** How many "Log a task…" listeners are subscribed. */
   newTaskListenerCount(): number
+  /** What profile.pickImage answers next (a data URL, null for "cancelled", or an Error). */
+  pickImageAnswer: string | null | Error
+  /** Every onboarding.complete call that succeeded. */
+  onboardingCalls: unknown[]
 }
 
-export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
+export interface FakeApiOptions {
+  /**
+   * Whether first-run setup is already done (the default, as for every existing
+   * install): the username defaults to "User" and completedAt is set. Pass false
+   * to start on the Welcome screen.
+   */
+  onboarded?: boolean
+}
+
+export function createFakeApi(initial: Partial<Settings> = {}, { onboarded = true }: FakeApiOptions = {}): FakeApi {
   const db = openDatabase(':memory:')
   const settingsRepo = createSettingsRepo(db)
   const handlers = new Map<string, Handler>()
@@ -48,6 +61,7 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
   const dataAnswers: FakeApi['dataAnswers'] = {}
   const dataCalls: unknown[][] = []
   const newTaskListeners = new Set<() => void>()
+  const onboardingCalls: unknown[] = []
   const tool =
     (name: DataTool, fallback: string | boolean | null) =>
     async (...args: unknown[]) => {
@@ -62,6 +76,16 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
     applyWindowTheme: (themeClass) => titleBarThemes.push(themeClass),
     onSettingChanged: () => undefined,
     dataPath: () => DATA_PATH,
+    now: () => new Date(),
+    onOnboardingComplete: () => undefined,
+    profile: {
+      pickImage: async () => {
+        // Read when called, after `fake` below exists.
+        const answer = fake.pickImageAnswer
+        if (answer instanceof Error) throw answer
+        return answer
+      }
+    },
     data: {
       backup: tool('backup', 'C:\\Backups\\TaskTracker-backup-2026-12-17.db') as () => Promise<string | null>,
       restore: tool('restore', false) as () => Promise<boolean>,
@@ -75,13 +99,18 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
     }
   })
 
-  for (const [key, value] of Object.entries(initial)) settingsRepo.set(key as never, value as never)
+  const seeded: Partial<Settings> = onboarded
+    ? { 'profile.username': 'User', 'onboarding.completedAt': '2026-12-01T09:00:00.000Z', ...initial }
+    : initial
+  for (const [key, value] of Object.entries(seeded)) settingsRepo.set(key as never, value as never)
 
   /** Like ipcRenderer.invoke: async, and errors arrive as rejections. */
   const invoke = async <T>(channel: Channel, ...args: unknown[]): Promise<T> =>
     (await handlers.get(channel)!({}, ...args)) as T
 
   const fake: FakeApi = {
+    pickImageAnswer: null,
+    onboardingCalls,
     get stored() {
       return settingsRepo.getAll()
     },
@@ -126,6 +155,16 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
       for (const listener of newTaskListeners) listener()
     },
     newTaskListenerCount: () => newTaskListeners.size,
+    onboarding: {
+      status: () => invoke(CHANNELS.onboardingStatus),
+      complete: async (input) => {
+        await invoke(CHANNELS.onboardingComplete, input)
+        onboardingCalls.push(input)
+      }
+    },
+    profile: {
+      pickImage: () => invoke(CHANNELS.profilePickImage)
+    },
     data: {
       backup: () => invoke(CHANNELS.dataBackup),
       restore: () => invoke(CHANNELS.dataRestore),
@@ -139,8 +178,8 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
 }
 
 /** Installs a fake as window.api (the real one is read-only, set by the preload). */
-export function installFakeApi(initial: Partial<Settings> = {}): FakeApi {
-  const fake = createFakeApi(initial)
+export function installFakeApi(initial: Partial<Settings> = {}, options: FakeApiOptions = {}): FakeApi {
+  const fake = createFakeApi(initial, options)
   Object.defineProperty(window, 'api', { value: fake, configurable: true, writable: true })
   return fake
 }

@@ -27,6 +27,34 @@ const MIGRATIONS: readonly string[] = [
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  `,
+  // 2: first-run onboarding (Phase 11, section 3.2). Settings values are JSON text.
+  `
+  -- An old photo avatar (a bare data URL string) becomes { kind: 'image', dataUrl }.
+  UPDATE settings
+     SET value = json_object('kind', 'image', 'dataUrl', json_extract(value, '$'))
+   WHERE key = 'profile.avatar' AND json_valid(value) AND json_type(value) = 'text';
+
+  -- The old default name with no tasks means nobody set it up: show onboarding.
+  DELETE FROM settings
+   WHERE key = 'profile.username' AND value = '"User"'
+     AND NOT EXISTS (SELECT 1 FROM tasks WHERE deleted_at IS NULL);
+
+  -- An install with tasks that never changed the name was using "User": keep it.
+  INSERT INTO settings (key, value)
+  SELECT 'profile.username', '"User"'
+   WHERE EXISTS (SELECT 1 FROM tasks WHERE deleted_at IS NULL)
+     AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'profile.username');
+
+  -- Anyone with a name has already been through setup.
+  INSERT INTO settings (key, value)
+  SELECT 'onboarding.completedAt', json_quote(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+   WHERE EXISTS (
+     SELECT 1 FROM settings
+      WHERE key = 'profile.username' AND json_valid(value) AND json_type(value) = 'text'
+        AND length(trim(json_extract(value, '$'))) > 0
+   )
+  ON CONFLICT(key) DO NOTHING;
   `
 ]
 

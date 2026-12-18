@@ -54,3 +54,19 @@ export function renderAvatar(image: CanvasImageSource & Size, viewport: number, 
   ctx.drawImage(image, sx, sy, size, size, 0, 0, AVATAR_SIZE, AVATAR_SIZE)
   return canvas.toDataURL('image/png')
 }
+
+const IMAGE_DATA_URL = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]*)$/
+
+/**
+ * A picked file arrives from the main process as a data URL. The CSP blocks
+ * fetch(data:), so decode it by hand for createImageBitmap.
+ */
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const match = IMAGE_DATA_URL.exec(dataUrl)
+  if (!match) throw new Error('Not an image data URL')
+  const [, type, base64] = match
+  const binary = atob(base64 ?? '')
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return new Blob([bytes], { type })
+}

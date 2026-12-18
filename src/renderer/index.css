@@ -76,3 +76,33 @@
 .date-field:not(:focus)::-webkit-datetime-edit {
   opacity: 0;
 }
+
+/* Welcome (Phase 11, section 6): the brand panel's floating pills and Step 3's sparkles. */
+@keyframes welcome-bob {
+  0%,
+  100% {
+    transform: translateY(8px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@utility welcome-bob {
+  animation: welcome-bob 6s ease-in-out infinite;
+}
+
+@keyframes welcome-sparkle {
+  0% {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@utility welcome-sparkle {
+  animation: welcome-sparkle 1.6s ease-out infinite;
+}

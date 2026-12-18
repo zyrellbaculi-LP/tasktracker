@@ -14,6 +14,8 @@ let changed: [string, unknown][]
 let clock: Date
 let deps: IpcDeps
 let dataCalls: unknown[][]
+let onboardingDone: number
+let pickedImage: string | null
 
 /** Calls a registered handler the way ipcRenderer.invoke would. */
 const invoke = (channel: string, ...args: unknown[]) => {
@@ -36,6 +38,8 @@ beforeEach(() => {
   const db = openDatabase(':memory:')
   clock = new Date(2026, 11, 17, 9, 42)
   dataCalls = []
+  onboardingDone = 0
+  pickedImage = 'data:image/jpeg;base64,/9j/'
   const record =
     <T,>(name: string, result: T) =>
     async (...args: unknown[]) => {
@@ -48,6 +52,11 @@ beforeEach(() => {
     applyWindowTheme: (themeClass) => appliedThemes.push(themeClass),
     onSettingChanged: (key, value) => changed.push([key, value]),
     dataPath: () => '%AppData%\\TaskTracker\\tasktracker.db',
+    now: () => clock,
+    onOnboardingComplete: () => {
+      onboardingDone += 1
+    },
+    profile: { pickImage: async () => pickedImage },
     data: {
       backup: record('backup', 'C:\\b.db'),
       restore: record('restore', true),
@@ -238,5 +247,64 @@ describe('after a restore swaps the database', () => {
     deps.tasks = createTaskRepo(fresh, () => clock)
     invoke(CHANNELS.tasksCreate, valid)
     expect(fresh.prepare('SELECT count(*) FROM tasks').pluck().get()).toBe(1)
+  })
+})
+
+describe('onboarding', () => {
+  const panda = { kind: 'animal', id: 'panda' }
+
+  it('is needed on a fresh database', () => {
+    expect(invoke(CHANNELS.onboardingStatus)).toEqual({ needed: true })
+  })
+
+  it('saves the profile, stamps completion and reports it', () => {
+    expect(invoke(CHANNELS.onboardingComplete, { username: '  Zyzy\u0007 ', avatar: panda })).toBeUndefined()
+    expect(invoke(CHANNELS.settingsGetAll)).toMatchObject({
+      'profile.username': 'Zyzy',
+      'profile.avatar': panda,
+      'onboarding.completedAt': clock.toISOString()
+    })
+    expect(invoke(CHANNELS.onboardingStatus)).toEqual({ needed: false })
+    expect(onboardingDone).toBe(1)
+  })
+
+  it('accepts no picture', () => {
+    invoke(CHANNELS.onboardingComplete, { username: 'Zyzy', avatar: null })
+    expect(invoke(CHANNELS.settingsGetAll)).toMatchObject({ 'profile.avatar': null })
+  })
+
+  it.each([
+    ['an empty name', { username: '   ', avatar: null }],
+    ['a name over 40 characters', { username: 'x'.repeat(41), avatar: null }],
+    ['a missing avatar', { username: 'Zyzy' }],
+    ['a JPEG avatar', { username: 'Zyzy', avatar: { kind: 'image', dataUrl: 'data:image/jpeg;base64,a' } }],
+    ['extra fields', { username: 'Zyzy', avatar: null, admin: true }]
+  ])('rejects %s and saves nothing', (_label, input) => {
+    expect(() => invoke(CHANNELS.onboardingComplete, input)).toThrow(/invalid input/i)
+    expect(invoke(CHANNELS.onboardingStatus)).toEqual({ needed: true })
+    expect(onboardingDone).toBe(0)
+  })
+
+  it('is needed again if the name is somehow missing', () => {
+    invoke(CHANNELS.onboardingComplete, { username: 'Zyzy', avatar: null })
+    deps.settings = createSettingsRepo(openDatabase(':memory:'))
+    expect(invoke(CHANNELS.onboardingStatus)).toEqual({ needed: true })
+  })
+
+  it('cannot be marked done through settings:set', () => {
+    expect(() => invoke(CHANNELS.settingsSet, 'onboarding.completedAt', clock.toISOString())).toThrow(
+      /invalid input/i
+    )
+  })
+})
+
+describe('profile:pickImage', () => {
+  it('returns the picked file as a data URL', async () => {
+    await expect(invoke(CHANNELS.profilePickImage)).resolves.toBe(pickedImage)
+  })
+
+  it('returns null when the dialog is cancelled', async () => {
+    pickedImage = null
+    await expect(invoke(CHANNELS.profilePickImage)).resolves.toBeNull()
   })
 })

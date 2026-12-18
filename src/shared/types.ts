@@ -1,6 +1,12 @@
 /**
  * Types shared by the main process, the preload and the renderer (PLAN sections 5 and 6).
  */
+import type { Avatar } from './profile'
+
+export interface OnboardingInput {
+  username: string
+  avatar: Avatar
+}
 import type { ThemeClass } from './theme'
 
 export type TaskType = 'course' | 'assignment'
@@ -49,9 +55,12 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 /** Settings keys and their value types (PLAN section 5). */
 export interface Settings {
+  /** Empty until onboarding saves one. */
   'profile.username': string
-  /** Data URL of a 256x256 PNG, or null for the initial. */
-  'profile.avatar': string | null
+  /** An animal, a 256x256 PNG photo, or null for the initial. */
+  'profile.avatar': Avatar
+  /** ISO timestamp of when first-run setup finished; null until then. */
+  'onboarding.completedAt': string | null
   'theme.palette': Palette
   /** Ignored when the palette is synth. */
   'theme.mode': ThemeMode
@@ -63,8 +72,9 @@ export interface Settings {
 export type SettingKey = keyof Settings
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
-  'profile.username': 'User',
+  'profile.username': '',
   'profile.avatar': null,
+  'onboarding.completedAt': null,
   'theme.palette': 'indigo',
   'theme.mode': 'dark',
   'behaviour.animations': true,
@@ -102,6 +112,16 @@ export interface Api {
     setTitleBarTheme(themeClass: ThemeClass): Promise<void>
     /** Where the database is saved, with the AppData folder shown as %AppData%. */
     dataPath(): Promise<string>
+  }
+  /** First-run setup (Phase 11). */
+  onboarding: {
+    status(): Promise<{ needed: boolean }>
+    /** Validates, then saves the profile and marks setup done in one transaction. */
+    complete(input: OnboardingInput): Promise<void>
+  }
+  profile: {
+    /** Native open dialog (PNG, JPG or WebP up to 10 MB); the file as a data URL, or null. */
+    pickImage(): Promise<string | null>
   }
   /** Messages from the main process. */
   app: {

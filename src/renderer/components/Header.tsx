@@ -123,7 +123,7 @@ export function Header({ tab, onTabChange }: HeaderProps) {
             tab === 'account' ? 'border-ac' : 'border-bd'
           }`}
         >
-          <Avatar name={username} src={settings['profile.avatar']} size={34} />
+          <Avatar avatar={settings['profile.avatar']} name={username} size={34} decorative />
           <span className="max-w-40 truncate text-sm font-semibold text-tx">{username}</span>
         </motion.button>
       </div>

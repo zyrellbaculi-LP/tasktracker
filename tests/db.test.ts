@@ -71,3 +71,73 @@ describe('openDatabase', () => {
     db.close()
   })
 })
+
+describe('migration 2: profile and onboarding', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgo='
+
+  /** A database as version 1 left it: the given raw settings rows, and some tasks. */
+  const v1Database = (settings: Record<string, string>, tasks: { deleted?: boolean }[] = []) => {
+    const file = tempFile()
+    const db = openDatabase(file)
+    db.prepare('DELETE FROM settings').run()
+    for (const [key, value] of Object.entries(settings)) {
+      db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(key, value)
+    }
+    for (const task of tasks) {
+      db.prepare(
+        `INSERT INTO tasks (task_name, type, date, time, week_key, created_at, updated_at, deleted_at)
+         VALUES ('Old', 'course', '2026-12-17', '09:00', '2026-W51', 'x', 'x', ?)`
+      ).run(task.deleted ? 'x' : null)
+    }
+    db.pragma('user_version = 1')
+    db.close()
+    return file
+  }
+
+  const settingsAfterUpgrade = (file: string) => {
+    const db = openDatabase(file)
+    const rows = db.prepare<[], { key: string; value: string }>('SELECT key, value FROM settings').all()
+    db.close()
+    return Object.fromEntries(rows.map(({ key, value }) => [key, JSON.parse(value) as unknown]))
+  }
+
+  const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+
+  it('wraps an old photo avatar in the tagged image form', () => {
+    const settings = settingsAfterUpgrade(v1Database({ 'profile.avatar': JSON.stringify(PNG) }))
+    expect(settings['profile.avatar']).toEqual({ kind: 'image', dataUrl: PNG })
+  })
+
+  it('leaves a null avatar alone', () => {
+    const settings = settingsAfterUpgrade(v1Database({ 'profile.avatar': 'null' }))
+    expect(settings['profile.avatar']).toBeNull()
+  })
+
+  it('marks onboarding done when a username was saved', () => {
+    const settings = settingsAfterUpgrade(v1Database({ 'profile.username': '"Zyzy"' }))
+    expect(settings['profile.username']).toBe('Zyzy')
+    expect(settings['onboarding.completedAt']).toMatch(ISO)
+  })
+
+  it('treats the old default "User" as unset when there are no tasks', () => {
+    const settings = settingsAfterUpgrade(v1Database({ 'profile.username': '"User"' }, [{ deleted: true }]))
+    expect(settings).not.toHaveProperty('profile.username')
+    expect(settings).not.toHaveProperty('onboarding.completedAt')
+  })
+
+  it('keeps "User" when tasks exist', () => {
+    const settings = settingsAfterUpgrade(v1Database({ 'profile.username': '"User"' }, [{}]))
+    expect(settings['profile.username']).toBe('User')
+    expect(settings['onboarding.completedAt']).toMatch(ISO)
+  })
+
+  it('saves the old default name for an install that has tasks but never set one', () => {
+    const settings = settingsAfterUpgrade(v1Database({}, [{}]))
+    expect(settings['profile.username']).toBe('User')
+    expect(settings['onboarding.completedAt']).toMatch(ISO)
+  })
+
+  it('leaves a fresh database needing onboarding', () => {
+    expect(settingsAfterUpgrade(v1Database({}))).toEqual({})
+  })
+})

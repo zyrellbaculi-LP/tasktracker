@@ -5,13 +5,14 @@
 import type { IpcMain } from 'electron'
 import { z } from 'zod'
 import { CHANNELS, type Channel } from '@shared/ipc'
+import { needsOnboarding } from '@shared/profile'
 import { THEME_CLASSES, type ThemeClass } from '@shared/theme'
 import { parseIsoDate, weekRange } from '@shared/week'
 import type { SettingKey, Settings } from '@shared/types'
 import type { DataService } from './data'
 import type { SettingsRepo } from './repo/settings'
 import type { TaskRepo } from './repo/tasks'
-import { isSettingKey, settingSchemas } from './schemas'
+import { avatarSchema, isSettingKey, settingSchemas, usernameSchema } from './schemas'
 
 export type IpcRegistrar = Pick<IpcMain, 'handle'>
 
@@ -30,6 +31,13 @@ export interface IpcDeps {
   dataPath: () => string
   /** Backup, restore and exports. */
   data: DataService
+  now: () => Date
+  /** First-run setup finished: e.g. enable the tray's "Log a task…". */
+  onOnboardingComplete: () => void
+  profile: {
+    /** Native open dialog; the picked image as a data URL, or null. */
+    pickImage: () => Promise<string | null>
+  }
 }
 
 const isoDate = z.string().refine((value) => {
@@ -64,6 +72,11 @@ const taskPatchSchema = z.strictObject({
   notes: notes.optional(),
   date: isoDate.optional()
 })
+const onboardingSchema = z.strictObject({ username: usernameSchema, avatar: avatarSchema })
+
+/** Only onboarding:complete marks setup as done. */
+const isRendererSettable = (key: unknown) => isSettingKey(key) && key !== 'onboarding.completedAt'
+
 const dateRange = z
   .tuple([isoDate, isoDate])
   .refine(([from, to]) => from <= to, 'The range must not end before it starts')
@@ -106,7 +119,7 @@ export function registerIpc(ipc: IpcRegistrar, deps: IpcDeps): void {
     CHANNELS.settingsSet,
     z
       .tuple([z.string(), z.unknown()])
-      .refine(([key]) => isSettingKey(key), 'Unknown setting')
+      .refine(([key]) => isRendererSettable(key), 'Unknown setting')
       .refine(([key, value]) => isSettingKey(key) && settingSchemas[key].safeParse(value).success, 'Invalid value'),
     (key, value) => {
       const stored = settings().set(key as SettingKey, value as never)
@@ -123,5 +136,17 @@ export function registerIpc(ipc: IpcRegistrar, deps: IpcDeps): void {
   handle(CHANNELS.dataExportWeekXlsx, z.tuple([isoWeek]), (week) => deps.data.exportWeekXlsx(week))
   handle(CHANNELS.dataExportWeekPdf, z.tuple([isoWeek]), (week) => deps.data.exportWeekPdf(week))
   handle(CHANNELS.dataExportAllXlsx, z.tuple([]), () => deps.data.exportAllXlsx())
+  handle(CHANNELS.onboardingStatus, z.tuple([]), () => {
+    return { needed: needsOnboarding(settings().getAll()) }
+  })
+  handle(CHANNELS.onboardingComplete, z.tuple([onboardingSchema]), ({ username, avatar }) => {
+    settings().setMany({
+      'profile.username': username,
+      'profile.avatar': avatar,
+      'onboarding.completedAt': deps.now().toISOString()
+    })
+    deps.onOnboardingComplete()
+  })
+  handle(CHANNELS.profilePickImage, z.tuple([]), () => deps.profile.pickImage())
   handle(CHANNELS.dataShowInFolder, z.tuple([z.string().min(1).max(32767)]), (path) => deps.data.showInFolder(path))
 }

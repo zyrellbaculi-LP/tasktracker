@@ -1,0 +1,14 @@
+<svg role="img" aria-label="Shiba dog" xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#FFF0D6"/>
+  <path d="M18 50 24 16 44 32z" fill="#E08B3A"/><path d="M82 50 76 16 56 32z" fill="#E08B3A"/>
+  <path d="M24 40 27 24 37 33z" fill="#FFF6E6"/><path d="M76 40 73 24 63 33z" fill="#FFF6E6"/>
+  <ellipse cx="50" cy="58" rx="33" ry="29" fill="#E08B3A"/>
+  <path d="M22 62c4 14 15 23 28 23s24-9 28-23c-6 4-12 2-16-3-3 4-7 6-12 6s-9-2-12-6c-4 5-10 7-16 3z" fill="#FFF6E6"/>
+  <ellipse cx="36" cy="45" rx="5" ry="2.6" fill="#FFF6E6"/><ellipse cx="64" cy="45" rx="5" ry="2.6" fill="#FFF6E6"/>
+  <circle cx="37" cy="53" r="4.5" fill="#2B1B12"/><circle cx="63" cy="53" r="4.5" fill="#2B1B12"/>
+  <circle cx="38.6" cy="51.4" r="1.5" fill="#fff"/><circle cx="64.6" cy="51.4" r="1.5" fill="#fff"/>
+  <ellipse cx="50" cy="63" rx="5.5" ry="4" fill="#2B1B12"/>
+  <path d="M50 67v4M50 71c-2 3-6 3-8 1M50 71c2 3 6 3 8 1" stroke="#2B1B12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M47 73.5c0 5 6 5 6 0z" fill="#F2728A"/>
+  <circle cx="28" cy="64" r="4.5" fill="#FF8FA3" opacity=".5"/><circle cx="72" cy="64" r="4.5" fill="#FF8FA3" opacity=".5"/>
+  </svg>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { alignedCenter, closeAction, HIDDEN_ARG, startsHidden, trayMenuTemplate } from '../src/main/lifecycle'
+import { alignedCenter, closeAction, HIDDEN_ARG, showOnLaunch, startsHidden, trayMenuTemplate } from '../src/main/lifecycle'
 
 describe('startsHidden (PLAN 10: launch at startup)', () => {
   it('is true only when started with --hidden', () => {
@@ -27,7 +27,7 @@ describe('closeAction (PLAN 7.6)', () => {
 describe('trayMenuTemplate (PLAN 7.6)', () => {
   it('has Open, Log a task… and Quit, each wired to its action', () => {
     const actions = { open: vi.fn(), newTask: vi.fn(), quit: vi.fn() }
-    const items = trayMenuTemplate(actions)
+    const items = trayMenuTemplate(actions, { canLogTask: true })
     expect(items.map((item) => item.type === 'separator' ? '—' : item.label)).toEqual([
       'Open TaskTracker',
       'Log a task…',
@@ -57,5 +57,26 @@ describe('alignedCenter', () => {
 
   it('stays inside a work area smaller than the window', () => {
     expect(alignedCenter({ x: 10, y: 20, width: 1000, height: 600 }, { width: 1280, height: 800 }, 1)).toEqual({ x: 10, y: 20 })
+  })
+})
+
+describe('trayMenuTemplate during onboarding (Phase 11)', () => {
+  it('disables Log a task… until setup is done', () => {
+    const actions = { open: vi.fn(), newTask: vi.fn(), quit: vi.fn() }
+    const logTask = (canLogTask: boolean) =>
+      trayMenuTemplate(actions, { canLogTask }).find((item) => item.label === 'Log a task…')
+    expect(logTask(false)?.enabled).toBe(false)
+    expect(logTask(true)?.enabled).toBe(true)
+  })
+})
+
+describe('showOnLaunch (Phase 11)', () => {
+  it('shows the window unless started hidden', () => {
+    expect(showOnLaunch({ hidden: false, onboardingNeeded: false })).toBe(true)
+    expect(showOnLaunch({ hidden: true, onboardingNeeded: false })).toBe(false)
+  })
+
+  it('shows it anyway when setup still needs doing', () => {
+    expect(showOnLaunch({ hidden: true, onboardingNeeded: true })).toBe(true)
   })
 })

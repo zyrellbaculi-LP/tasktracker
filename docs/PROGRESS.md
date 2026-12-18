@@ -14,6 +14,7 @@ The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`.
 | 8 Theme decoration and motion polish | `2bef745` |
 | 9 Tray, startup and packaging | `d3fe5cc` |
 | 10 Tests and hardening | `aebd780` |
+| 11 First-run welcome and profile setup | branch `phase-11-onboarding` |
 
 `178fd64` (between phases 8 and 9) only updates this file. Run `git show <commit>` to see a phase's changes.
 
@@ -101,7 +102,20 @@ The small items left from earlier phases are fixed too:
 
 Also changed on request: the Account tab is gone. The avatar pill opens Account, and Ctrl+3 still works.
 
+## Phase 11 in brief
+
+Built to [PHASE-11-ONBOARDING.md](PHASE-11-ONBOARDING.md), matching mockups `08`–`10`.
+
+- **Welcome flow:** username (required, 1–40 characters, control characters stripped) → profile picture (optional) → all set → Today. While it shows there's no header, no tabs, no shortcuts, and the tray's "Log a task…" is disabled. A `--hidden` start still shows the window until setup is done.
+- **Avatars:** a profile picture is now an animal (cat, shiba, panda, fox, bunny), a 256px PNG photo, or nothing (the initial). One `Avatar` component draws it in the header, Account and Welcome; the PDF report shows "Prepared by" with the name and picture.
+- **Account:** the camera button opens a "Change picture" popover with the same six-tile picker and Remove picture.
+- **Upload photo:** a native file dialog (PNG, JPG or WebP up to 10 MB) in the main process, then the round crop.
+- **Migration v2:** an old photo becomes the new image form; a saved name marks setup as done; the old default "User" with no tasks counts as unset.
+- **Decisions:**
+  - The artwork stays as the original SVG files in `resources/avatars`, bundled by Vite (inlined as data URLs), rather than copied into components.
+  - The profile is saved on reaching Step 3, and again on Start tracking, so closing the app on Step 3 keeps it.
+  - An install with tasks but no saved name was using the old default, so the migration saves "User" for it and it skips Welcome.
+
 ## Still open
 
-- Nothing is pushed: the repository has no GitHub remote yet.
 - The installer is unsigned.

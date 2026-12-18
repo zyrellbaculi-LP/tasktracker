@@ -18,8 +18,6 @@ let api: FakeApi
 
 beforeEach(() => {
   vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 800, height: 600, close: () => undefined })))
-  URL.createObjectURL = vi.fn(() => 'blob:avatar')
-  URL.revokeObjectURL = vi.fn()
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -33,7 +31,6 @@ async function renderAccount(initial: Partial<Settings> = {}) {
 }
 
 const header = () => screen.getByRole('banner')
-const photo = () => new File([new Uint8Array([137, 80, 78, 71])], 'me.png', { type: 'image/png' })
 
 describe('Your profile', () => {
   it('saves the username; the header follows', async () => {
@@ -69,52 +66,78 @@ describe('Your profile', () => {
     await waitFor(() => expect(api.stored['profile.username']).toBe('Zy'))
   })
 
-  it('a photo goes through the crop dialog and becomes the avatar', async () => {
+  it('the camera opens Change picture; an animal is saved and the header follows', async () => {
     const user = await renderAccount()
-    await user.upload(screen.getByLabelText('Choose a photo'), photo())
+    const camera = screen.getByRole('button', { name: 'Change picture' })
+    await user.click(camera)
+    const popover = screen.getByRole('dialog', { name: 'Change picture' })
+    expect(within(popover).getAllByRole('button', { pressed: false })).toHaveLength(6)
+    expect(within(popover).getByRole('button', { name: 'Cat avatar' })).toHaveFocus()
+    expect(within(popover).queryByRole('button', { name: 'Remove picture' })).not.toBeInTheDocument()
+
+    await user.click(within(popover).getByRole('button', { name: 'Panda avatar' }))
+    await waitFor(() => expect(api.stored['profile.avatar']).toEqual({ kind: 'animal', id: 'panda' }))
+    expect(screen.queryByRole('dialog', { name: 'Change picture' })).not.toBeInTheDocument()
+    expect(camera).toHaveFocus()
+    expect(screen.getByRole('img', { name: 'Panda avatar' })).toBeInTheDocument()
+    expect(header().querySelector('img')?.getAttribute('src')).toMatch(/aria-label='Panda'/)
+  })
+
+  it('Upload photo goes through the crop dialog and becomes the avatar', async () => {
+    const user = await renderAccount()
+    api.pickImageAnswer = 'data:image/jpeg;base64,/9j/4AAQ'
+    await user.click(screen.getByRole('button', { name: 'Change picture' }))
+    await user.click(screen.getByRole('button', { name: 'Upload your own photo' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Crop your photo' })
     expect(within(dialog).getByRole('slider', { name: 'Zoom' })).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Use photo' }))
 
-    await waitFor(() => expect(api.stored['profile.avatar']).toBe(PNG))
+    await waitFor(() => expect(api.stored['profile.avatar']).toEqual({ kind: 'image', dataUrl: PNG }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    // The avatar is decorative (the button is named by the username): check the element itself.
+    // The pill's avatar is decorative (the button is named by the username): check the element itself.
     expect(header().querySelector('img')).toHaveAttribute('src', PNG)
   })
 
-  it('cancelling the crop keeps the old avatar', async () => {
-    const user = await renderAccount()
-    await user.upload(screen.getByLabelText('Choose a photo'), photo())
+  it('cancelling the crop keeps the old avatar and the popover', async () => {
+    const user = await renderAccount({ 'profile.avatar': { kind: 'animal', id: 'fox' } })
+    api.pickImageAnswer = PNG
+    await user.click(screen.getByRole('button', { name: 'Change picture' }))
+    await user.click(screen.getByRole('button', { name: 'Upload your own photo' }))
     const dialog = await screen.findByRole('dialog', { name: 'Crop your photo' })
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(api.stored['profile.avatar']).toBeNull()
-  })
-
-  it('a file that is not PNG or JPG is refused', async () => {
-    const user = userEvent.setup({ applyAccept: false })
-    api = installFakeApi({ 'profile.username': 'Zyzy' })
-    render(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Zyzy, open Account' }))
-    await user.upload(await screen.findByLabelText('Choose a photo'), new File(['x'], 'a.gif', { type: 'image/gif' }))
-    expect(await screen.findByText('Choose a PNG or JPG image')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(dialog).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Change picture' })).toBeInTheDocument()
+    expect(api.stored['profile.avatar']).toEqual({ kind: 'animal', id: 'fox' })
   })
 
   it('an image that cannot be opened says so', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn(async () => Promise.reject(new Error('decode'))))
     const user = await renderAccount()
-    await user.upload(screen.getByLabelText('Choose a photo'), photo())
+    api.pickImageAnswer = PNG
+    await user.click(screen.getByRole('button', { name: 'Change picture' }))
+    await user.click(screen.getByRole('button', { name: 'Upload your own photo' }))
     expect(await screen.findByText('That image couldn’t be opened')).toBeInTheDocument()
   })
 
-  it('Remove photo goes back to the initial', async () => {
-    const user = await renderAccount({ 'profile.avatar': PNG })
-    await user.click(screen.getByRole('button', { name: 'Remove photo' }))
+  it('Esc closes the popover and returns focus to the camera', async () => {
+    const user = await renderAccount()
+    const camera = screen.getByRole('button', { name: 'Change picture' })
+    await user.click(camera)
+    expect(camera).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Change picture' })).not.toBeInTheDocument()
+    expect(camera).toHaveFocus()
+  })
+
+  it('Remove picture goes back to the initial', async () => {
+    const user = await renderAccount({ 'profile.avatar': { kind: 'image', dataUrl: PNG } })
+    await user.click(screen.getByRole('button', { name: 'Change picture' }))
+    expect(screen.getByRole('button', { name: 'Upload your own photo' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Remove picture' }))
     await waitFor(() => expect(api.stored['profile.avatar']).toBeNull())
     expect(within(header()).getByText('Z')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Initial Z' })).toBeInTheDocument()
   })
 })
 

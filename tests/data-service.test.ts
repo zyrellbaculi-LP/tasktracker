@@ -125,6 +125,15 @@ describe('exports', () => {
     expect(readFileSync(target, 'utf8')).toMatch(/^%PDF-fake/)
   })
 
+  it('puts the user\'s name and avatar on the PDF report', async () => {
+    store.settings.setMany({ 'profile.username': 'Zyzy', 'profile.avatar': { kind: 'animal', id: 'fox' } })
+    deps.savePaths.push(join(dir, 'week.pdf'))
+    await createDataService(deps).exportWeekPdf('2026-W51')
+    const html = vi.mocked(deps.renderPdf).mock.calls[0]![0]
+    expect(html).toContain('Prepared by <b>Zyzy</b>')
+    expect(html).toMatch(/<img class="avatar" src="data:image\/svg\+xml;base64,/)
+  })
+
   it('exports everything as .xlsx', async () => {
     const target = join(dir, 'all.xlsx')
     deps.savePaths.push(target)

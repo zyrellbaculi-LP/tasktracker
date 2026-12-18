@@ -1,0 +1,12 @@
+<svg role="img" aria-label="Fox" xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#FFE0D1"/>
+  <path d="M16 46 22 10 44 30z" fill="#F26B3A"/><path d="M84 46 78 10 56 30z" fill="#F26B3A"/>
+  <path d="M22 10 26 22 32 18z" fill="#3A2318"/><path d="M78 10 74 22 68 18z" fill="#3A2318"/>
+  <path d="M24 36 27 22 37 31z" fill="#FFE9DD"/><path d="M76 36 73 22 63 31z" fill="#FFE9DD"/>
+  <path d="M14 48c0-14 16-24 36-24s36 10 36 24c0 10-8 14-14 18L50 86 28 66c-6-4-14-8-14-18z" fill="#F26B3A"/>
+  <path d="M16 52c8 2 18 4 24 12l10 22 10-22c6-8 16-10 24-12-2 8-8 12-14 16L50 86 30 68c-6-4-12-8-14-16z" fill="#FFF5EE"/>
+  <path d="M31 52c2-3 7-3 9 0" stroke="#2B1B12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+  <path d="M60 52c2-3 7-3 9 0" stroke="#2B1B12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="50" cy="74" rx="4.5" ry="3.5" fill="#2B1B12"/>
+  <circle cx="30" cy="62" r="4.5" fill="#FF8FA3" opacity=".5"/><circle cx="70" cy="62" r="4.5" fill="#FF8FA3" opacity=".5"/>
+  </svg>

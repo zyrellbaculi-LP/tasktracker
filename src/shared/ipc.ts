@@ -17,7 +17,10 @@ export const CHANNELS = {
   dataExportWeekXlsx: 'data:exportWeekXlsx',
   dataExportWeekPdf: 'data:exportWeekPdf',
   dataExportAllXlsx: 'data:exportAllXlsx',
-  dataShowInFolder: 'data:showInFolder'
+  dataShowInFolder: 'data:showInFolder',
+  onboardingStatus: 'onboarding:status',
+  onboardingComplete: 'onboarding:complete',
+  profilePickImage: 'profile:pickImage'
 } as const
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]

@@ -26,6 +26,13 @@ const api: Api = {
     setTitleBarTheme: (themeClass) => ipcRenderer.invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
     dataPath: () => ipcRenderer.invoke(CHANNELS.systemDataPath)
   },
+  onboarding: {
+    status: () => ipcRenderer.invoke(CHANNELS.onboardingStatus),
+    complete: (input) => ipcRenderer.invoke(CHANNELS.onboardingComplete, input)
+  },
+  profile: {
+    pickImage: () => ipcRenderer.invoke(CHANNELS.profilePickImage)
+  },
   app: {
     onNewTask: (listener) => {
       // Only the bare callback crosses over: the renderer never sees the IPC event.

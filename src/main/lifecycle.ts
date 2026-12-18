@@ -10,6 +10,10 @@ export const HIDDEN_ARG = '--hidden'
 
 export const startsHidden = (argv: readonly string[]): boolean => argv.includes(HIDDEN_ARG)
 
+/** A hidden start stays in the tray, except when first-run setup still needs the window. */
+export const showOnLaunch = ({ hidden, onboardingNeeded }: { hidden: boolean; onboardingNeeded: boolean }): boolean =>
+  !hidden || onboardingNeeded
+
 /** Closing the window hides it to the tray, unless the setting is off or the app is quitting. */
 export function closeAction({ minimiseToTray, quitting }: { minimiseToTray: boolean; quitting: boolean }): 'hide' | 'close' {
   return minimiseToTray && !quitting ? 'hide' : 'close'
@@ -21,10 +25,11 @@ export interface TrayActions {
   quit(): void
 }
 
-export function trayMenuTemplate(actions: TrayActions): MenuItemConstructorOptions[] {
+/** `canLogTask` is false during first-run setup, when there's no Today screen yet. */
+export function trayMenuTemplate(actions: TrayActions, { canLogTask }: { canLogTask: boolean }): MenuItemConstructorOptions[] {
   return [
     { label: 'Open TaskTracker', click: () => actions.open() },
-    { label: 'Log a task…', click: () => actions.newTask() },
+    { label: 'Log a task…', enabled: canLogTask, click: () => actions.newTask() },
     { type: 'separator' },
     { label: 'Quit', click: () => actions.quit() }
   ]

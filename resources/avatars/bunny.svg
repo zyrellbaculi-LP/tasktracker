@@ -1,0 +1,14 @@
+<svg role="img" aria-label="Bunny" xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#E6E1FF"/>
+  <ellipse cx="37" cy="24" rx="8" ry="20" transform="rotate(-10 37 24)" fill="#FFFFFF"/>
+  <ellipse cx="63" cy="24" rx="8" ry="20" transform="rotate(10 63 24)" fill="#FFFFFF"/>
+  <ellipse cx="37" cy="25" rx="4" ry="14" transform="rotate(-10 37 25)" fill="#FFC2D1"/>
+  <ellipse cx="63" cy="25" rx="4" ry="14" transform="rotate(10 63 25)" fill="#FFC2D1"/>
+  <ellipse cx="50" cy="62" rx="30" ry="26" fill="#FFFFFF"/>
+  <circle cx="39" cy="58" r="4.5" fill="#2B1B2E"/><circle cx="61" cy="58" r="4.5" fill="#2B1B2E"/>
+  <circle cx="40.6" cy="56.4" r="1.5" fill="#fff"/><circle cx="62.6" cy="56.4" r="1.5" fill="#fff"/>
+  <path d="M46.5 66h7l-3.5 3.5z" fill="#F2728A"/>
+  <path d="M50 69.5c0 2.5-2.5 4-5 3M50 69.5c0 2.5 2.5 4 5 3" stroke="#2B1B2E" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M47.5 72.5h5v4.5h-5z" fill="#fff" stroke="#CFC8F0" stroke-width="1"/>
+  <circle cx="30" cy="68" r="5" fill="#FF8FA3" opacity=".5"/><circle cx="70" cy="68" r="5" fill="#FF8FA3" opacity=".5"/>
+  </svg>
