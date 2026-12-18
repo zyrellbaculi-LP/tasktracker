@@ -1,19 +1,21 @@
 # TaskTracker build progress
 
-The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is cut from the one before it, so the newest branch contains everything.
+The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`. Every phase is done.
 
-| Phase | Branch | State |
-|---|---|---|
-| 1 Scaffold | `phase-1-scaffold` | done |
-| 2 Data layer | `phase-2-data` | done |
-| 3 Theme, header, tabs | `phase-3-theme` | done |
-| 4 Today screen | `phase-4-today` | done |
-| 5 History calendar | `phase-5-history` | done |
-| 6 Account and settings | `phase-6-account` | done |
-| 7 Data tools (Excel, PDF, backup, restore) | `phase-7-data` | done |
-| 8 Theme decoration and motion polish | `phase-8-polish` | done |
-| 9 Tray, startup and packaging | `phase-9-packaging` | done |
-| 10 Tests and hardening | `phase-10-hardening` | done |
+| Phase | Commit |
+|---|---|
+| 1 Scaffold | `d78fb6e` |
+| 2 Data layer | `b668e5d` |
+| 3 Theme, header, tabs | `f84145b` |
+| 4 Today screen | `1137478` |
+| 5 History calendar | `9e1594b` |
+| 6 Account and settings | `6e0efe2` |
+| 7 Data tools (Excel, PDF, backup, restore) | `3128d55` |
+| 8 Theme decoration and motion polish | `2bef745` |
+| 9 Tray, startup and packaging | `d3fe5cc` |
+| 10 Tests and hardening | `aebd780` |
+
+`178fd64` (between phases 8 and 9) only updates this file. Run `git show <commit>` to see a phase's changes.
 
 ## Phase 7 in brief
 
