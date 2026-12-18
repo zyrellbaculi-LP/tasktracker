@@ -13,7 +13,7 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
 | 7 Data tools (Excel, PDF, backup, restore) | `phase-7-data` | done |
 | 8 Theme decoration and motion polish | `phase-8-polish` | done |
 | 9 Tray, startup and packaging | `phase-9-packaging` | done |
-| 10 Tests and hardening | — | next |
+| 10 Tests and hardening | `phase-10-hardening` | done |
 
 ## Phase 7 in brief
 
@@ -56,11 +56,19 @@ The build follows [PLAN.md](PLAN.md) §12, one branch per phase. Each branch is 
 - **Installer:** `npm run dist` builds `dist/TaskTracker-Setup-<version>.exe`. It installs per user with no admin rights, and it is unsigned, so SmartScreen warns on first run.
 - **Uninstall:** removes the startup entry and keeps `%APPDATA%\TaskTracker`.
 
-## Next: Phase 10 (last)
+## Phase 10 in brief
 
-Phase 10 covers:
-- a Playwright-Electron smoke test, with the test-only `TASKTRACKER_EXPORT_DIR` hook;
-- a performance check with about 500 tasks in a month;
-- a CSP check.
+All phases are done. `npm run e2e` builds the app and runs Playwright against it. Each run uses a fresh temporary data folder, so real data is never touched.
 
-See PLAN.md §12.
+- **Smoke test:** logs a task, sees it on Today, finds it in History's day popover, then exports the week to .xlsx and PDF.
+- **Performance:** with 500 tasks in one month, the month draws in about 45–60 ms and the busiest day's popover opens in about 40 ms. The test fails above 250 ms.
+- **CSP and sandbox:**
+  - the built page carries exactly the production policy, and the app causes no violations;
+  - injected inline scripts, remote fetches and remote images are refused;
+  - the renderer has no `require` or `process`, and cannot open windows or navigate away.
+- **Test-only hooks** (`src/main/testHooks.ts`): `TASKTRACKER_EXPORT_DIR` skips the save dialog and `TASKTRACKER_USER_DATA` moves the data folder. The installed app ignores both, and both must be absolute paths.
+
+## Still open
+
+- Nothing is pushed: the repository has no GitHub remote yet.
+- The installer is unsigned.

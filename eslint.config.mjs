@@ -5,11 +5,11 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'release/**', 'node_modules/**', '.superpowers/**'] },
+  { ignores: ['out/**', 'dist/**', 'release/**', 'node_modules/**', '.superpowers/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'tests/**/*.ts', '*.config.{ts,mjs}', 'scripts/**/*.mjs'],
+    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'tests/**/*.ts', '*.config.{ts,mjs}', 'scripts/**/*.mjs', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node }
   },
   {
@@ -24,6 +24,11 @@ export default tseslint.config(
         { allowConstantExport: true, allowExportNames: ['useSettings', 'useTheme', 'useToast'] }
       ]
     }
+  },
+  {
+    // page.evaluate bodies run in the window.
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } }
   },
   {
     // Tests read fixtures they just built; `!` there is clearer than a guard.

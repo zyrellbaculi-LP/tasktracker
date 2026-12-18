@@ -7,11 +7,14 @@ import { registerIpc } from './ipc'
 import { closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
 import { displayDataPath } from './paths'
 import { DataStore } from './store'
+import { testOverrides } from './testHooks'
 import { createTray } from './tray'
 
 const TITLE_BAR_HEIGHT = 36
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+/** Phase 10 e2e hooks; always empty in the installed app. */
+const overrides = testOverrides(process.env, app.isPackaged)
 
 let store: DataStore | undefined
 let tray: Tray | undefined
@@ -76,6 +79,7 @@ function dataServiceDeps(dataStore: DataStore): DataServiceDeps {
     store: dataStore,
     now: () => new Date(),
     async pickSavePath(defaultName, filter) {
+      if (overrides.exportDir) return join(overrides.exportDir, defaultName)
       const options = { defaultPath: join(app.getPath('documents'), defaultName), filters: [filter] }
       const result = await withParent((win) => dialog.showSaveDialog(win, options), () => dialog.showSaveDialog(options))
       return result.canceled || !result.filePath ? null : result.filePath
@@ -221,6 +225,8 @@ function hardenWebContents(): void {
 }
 
 app.setAppUserModelId('com.brainwavebpo.tasktracker')
+// Before the lock below, which lives in the userData folder: a test run is its own instance.
+if (overrides.userDataDir) app.setPath('userData', overrides.userDataDir)
 
 // One TaskTracker at a time: a second launch brings the first one forward (PLAN 7.6).
 const primary = app.requestSingleInstanceLock()
