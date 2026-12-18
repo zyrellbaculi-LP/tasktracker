@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION } from '../src/main/db'
-import { DataStore, inspectBackup } from '../src/main/store'
+import { DataStore, inspectBackup, isDamagedDatabase, moveAside } from '../src/main/store'
 
 let dir: string
 let stores: DataStore[]
@@ -144,11 +144,74 @@ describe('restoreFrom', () => {
     expect(names(store)).toEqual(['Still here'])
   })
 
+  it('restores a live database file together with its -wal contents', async () => {
+    const store = open(dir)
+    // Another copy of the app, still open: its newest writes are only in its -wal file.
+    const other = open(mkdtempSync(join(dir, 'other-')))
+    for (const name of ['One', 'Two', 'Three']) other.tasks.create(task(name))
+    expect(existsSync(`${other.file}-wal`)).toBe(true)
+    expect(inspectBackup(other.file).taskCount).toBe(3)
+
+    await store.restoreFrom(other.file)
+    expect(names(store)).toEqual(['One', 'Two', 'Three'])
+  })
+
+  it('if the swap and the fallback copy both fail, the old data stays open and usable', async () => {
+    const store = new DataStore(join(dir, 'tasktracker.db'), {
+      now: clock,
+      fileOps: {
+        rename: () => {
+          throw new Error('EBUSY: resource busy or locked')
+        },
+        copy: () => {
+          throw new Error('EBUSY: resource busy or locked')
+        }
+      }
+    })
+    stores.push(store)
+    store.tasks.create(task('Still here'))
+    const backup = join(dir, 'backup.db')
+    await store.backupTo(backup)
+    store.tasks.create(task('Also here'))
+
+    await expect(store.restoreFrom(backup)).rejects.toThrow('EBUSY')
+    expect(names(store)).toEqual(['Still here', 'Also here'])
+    expect(existsSync(`${store.file}.restore-tmp`)).toBe(false)
+  })
+
   it('safety backups go in a backups folder next to the data', async () => {
     const store = open(dir)
     const backup = join(dir, 'backup.db')
     await store.backupTo(backup)
     const { safetyBackup } = await store.restoreFrom(backup)
     expect(safetyBackup).toBe(join(dir, 'backups', 'TaskTracker-before-restore-2026-12-17-094200.db'))
+  })
+})
+
+describe('a damaged data file at startup', () => {
+  it('is recognised as damaged, unlike other errors', () => {
+    const file = join(dir, 'tasktracker.db')
+    writeFileSync(file, 'this is not a database, just some text that is long enough to have a header')
+    let caught: unknown
+    try {
+      open(dir)
+    } catch (error) {
+      caught = error
+    }
+    expect(isDamagedDatabase(caught)).toBe(true)
+    expect(isDamagedDatabase(new Error('This data was made by a newer version of TaskTracker.'))).toBe(false)
+  })
+
+  it('moveAside keeps the damaged file under a dated name and frees the data path', () => {
+    const file = join(dir, 'tasktracker.db')
+    writeFileSync(file, 'damaged')
+    writeFileSync(`${file}-wal`, 'wal')
+    const kept = moveAside(file, clock())
+    expect(kept).toBe(join(dir, 'tasktracker-damaged-2026-12-17-094200.db'))
+    expect(existsSync(kept)).toBe(true)
+    expect(existsSync(file)).toBe(false)
+    expect(existsSync(`${file}-wal`)).toBe(false)
+    // A fresh store can now open in its place.
+    expect(names(open(dir))).toEqual([])
   })
 })

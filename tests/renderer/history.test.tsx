@@ -154,6 +154,17 @@ describe('Keyboard in the grid', () => {
     expect(cell(/^Friday 11 December/)).toHaveFocus()
   })
 
+  it('PageUp, PageDown and T keep focus on a day of the new month', async () => {
+    const user = await renderHistory()
+    cell(/^Thursday 17 December/).focus()
+    await user.keyboard('{PageUp}')
+    await screen.findByRole('heading', { name: 'November 2026' })
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-label', expect.stringMatching(/November, /)))
+    await user.keyboard('t')
+    await screen.findByRole('heading', { name: 'December 2026' })
+    await waitFor(() => expect(cell(/^Thursday 17 December/)).toHaveFocus())
+  })
+
   it('only one day is in the tab order', async () => {
     await renderHistory()
     const days = screen.getAllByRole('button', { name: /, \d+ tasks?$/ })
@@ -277,6 +288,20 @@ describe('Day popover', () => {
     await user.click(within(toast).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(cell('Tuesday 15 December, 6 tasks')).toBeInTheDocument())
     expect(screen.getByRole('status')).toHaveTextContent('Task restored')
+  })
+
+  it('moving a task to another day keeps focus in the popover', async () => {
+    const user = await renderHistory()
+    await user.click(cell(/^Thursday 17 December/))
+    await user.click(screen.getByRole('button', { name: /^Infographic redesign/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' })
+    const date = within(dialog).getByLabelText('Date')
+    await user.clear(date)
+    await user.type(date, '2026-12-16')
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(cell('Thursday 17 December, 2 tasks')).toBeInTheDocument())
+    const popover = screen.getByRole('dialog', { name: 'Thursday 17 Dec' })
+    await waitFor(() => expect(popover).toContainElement(document.activeElement as HTMLElement))
   })
 
   it('Escape in the edit dialog closes only the dialog', async () => {

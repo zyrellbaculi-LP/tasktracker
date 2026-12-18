@@ -1,7 +1,7 @@
 /**
  * One toast at a time, bottom centre, inverted colours (PLAN 7.2). Closes itself
  * after about 3.2s, or 5s when it has an action (Undo); never while the mouse is
- * over it. A new toast replaces the current one.
+ * over it or keyboard focus is inside it. A new toast replaces the current one.
  */
 import { motion, useReducedMotionConfig } from 'framer-motion'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -61,6 +61,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             transition={{ duration: 0.25 }}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
+            onFocus={() => setHovered(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setHovered(false)
+            }}
             className="pointer-events-auto flex w-[340px] items-center gap-3 rounded-xl bg-tx px-4 py-3 text-[14px] text-bg shadow-[var(--shadow-toast)]"
           >
             <span className="flex-1">{toast.message}</span>

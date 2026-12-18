@@ -82,7 +82,7 @@ export function TitleCombobox({ value, onChange, type, placeholder }: Props) {
           id={id}
           role="combobox"
           aria-expanded={expanded}
-          aria-controls={listId}
+          aria-controls={expanded ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={expanded && active >= 0 ? `${id}-opt-${active}` : undefined}
           autoComplete="off"

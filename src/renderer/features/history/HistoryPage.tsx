@@ -47,6 +47,11 @@ const shiftMonth = ({ year, month }: Month, by: number): Month => {
   const d = new Date(year, month - 1 + by, 1)
   return { year: d.getFullYear(), month: d.getMonth() + 1 }
 }
+/** The same day of the month in another month, clamped (31 Jan → 28 Feb). */
+const sameDayIn = ({ year, month }: Month, iso: string): string => {
+  const last = new Date(year, month, 0).getDate()
+  return toIsoDate(new Date(year, month - 1, Math.min(parseIsoDate(iso).getDate(), last)))
+}
 const isTextField = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
@@ -63,6 +68,7 @@ export function HistoryPage() {
   const cells = useRef(new Map<string, HTMLButtonElement>())
   const gridRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const refocusGrid = useRef(false)
 
   const rows = monthGrid(view.year, view.month)
   const gridFrom = rows[0]?.days[0]?.date ?? today
@@ -148,12 +154,18 @@ export function HistoryPage() {
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (editing || event.ctrlKey || event.altKey || event.metaKey || isTextField(event.target)) return
+      // The grid is rebuilt for the new month: keep keyboard focus on a day if it was on one.
+      const fromGrid = gridRef.current?.contains(document.activeElement) ?? false
       if (event.key === 'PageUp' || event.key === 'PageDown') {
         event.preventDefault()
-        goToMonth(shiftMonth(view, event.key === 'PageUp' ? -1 : 1))
+        const next = shiftMonth(view, event.key === 'PageUp' ? -1 : 1)
+        goToMonth(next)
+        setFocusDate((current) => sameDayIn(next, current))
+        refocusGrid.current = fromGrid
       } else if (event.key.toLowerCase() === 't' && !event.shiftKey) {
         event.preventDefault()
         goToday()
+        refocusGrid.current = fromGrid
       }
     }
     window.addEventListener('keydown', onKey)
@@ -165,6 +177,22 @@ export function HistoryPage() {
   const isDisabled = (date: string, weekend: boolean) => weekend && filteredCount(gridCounts?.[date], filter) === 0
   const enabledDates = days.filter((d) => !isDisabled(d.date, d.weekend)).map((d) => d.date)
   const tabbableDate = enabledDates.includes(focusDate) ? focusDate : enabledDates[0]
+
+  // After a keyboard month change, focus the new month's tabbable day once it is drawn.
+  useEffect(() => {
+    const cell = refocusGrid.current && tabbableDate ? cells.current.get(tabbableDate) : undefined
+    if (!cell) return
+    refocusGrid.current = false
+    cell.focus()
+  })
+
+  // An edit or delete can remove the pill focus went back to: keep focus in the popover.
+  useEffect(() => {
+    if (!openDate || editing) return
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    popoverRef.current?.querySelector<HTMLElement>('button[aria-label="Close"]')?.focus()
+  }, [popoverTasks, openDate, editing])
 
   const onCellKey = (event: KeyboardEvent<HTMLButtonElement>, date: string) => {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]

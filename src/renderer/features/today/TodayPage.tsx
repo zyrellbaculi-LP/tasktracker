@@ -5,7 +5,7 @@
  * cards stagger 80ms apart (PLAN 9).
  */
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
-import { useState } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import type { Task } from '@shared/types'
 import { useToast } from '../../components/Toast'
 import { CountChips } from './CountChips'
@@ -13,7 +13,7 @@ import { EditTaskDialog } from './EditTaskDialog'
 import { TaskCard } from './TaskCard'
 import { TaskForm } from './TaskForm'
 import { useDeleteTask } from './useDeleteTask'
-import { useTodayData, useTodayIso } from './useToday'
+import { useTodayClock, useTodayData } from './useToday'
 import { WeekStrip } from './WeekStrip'
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
@@ -32,7 +32,7 @@ interface Props {
 const noop = () => undefined
 
 export function TodayPage({ focusName = false, onNameFocused = noop, introDelay = null }: Props) {
-  const today = useTodayIso()
+  const { today, recheck } = useTodayClock()
   const { loaded, tasks, weekCounts, weekKey, reload } = useTodayData(today)
   const { show } = useToast()
   const reduced = useReducedMotionConfig() ?? false
@@ -48,11 +48,32 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
         }
 
   const onSaved = (task: Task) => {
-    void reload()
+    // Saved just past midnight: the task is on the new day, so move Today there (which reloads).
+    if (task.date !== today) recheck()
+    else void reload()
     show({ message: `Task saved to Week ${weekNumber(task.weekKey)}` })
   }
 
-  const onDelete = useDeleteTask(reload)
+  const deleteTask = useDeleteTask(reload)
+  const listRef = useRef<HTMLUListElement>(null)
+  const [refocusName, setRefocusName] = useState(false)
+  const nameFocused = useCallback(() => {
+    setRefocusName(false)
+    onNameFocused()
+  }, [onNameFocused])
+  /** Deletes, then moves focus to the card that took its place (or the one above), else Task Name. */
+  const onDelete = async (task: Task) => {
+    const index = tasks.findIndex((t) => t.id === task.id)
+    const remaining = tasks.filter((t) => t.id !== task.id)
+    await deleteTask(task)
+    const active = document.activeElement
+    const lost = !active || active === document.body || active.closest(`[data-task-id="${task.id}"]`) !== null
+    if (!lost) return
+    const next = remaining[Math.min(index, remaining.length - 1)]
+    const button = next && listRef.current?.querySelector<HTMLElement>(`[data-task-id="${next.id}"] button`)
+    if (button) button.focus()
+    else setRefocusName(true)
+  }
   const onDeleteFromDialog = (task: Task) => {
     setEditing(null)
     void onDelete(task)
@@ -69,7 +90,7 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
   return (
     <div className="flex h-full min-h-0 gap-6 px-7 py-6">
       <motion.div className="flex shrink-0" {...slideIn(-24, 0)}>
-        <TaskForm today={today} onSaved={onSaved} focusName={focusName} onNameFocused={onNameFocused} />
+        <TaskForm today={today} onSaved={onSaved} focusName={focusName || refocusName} onNameFocused={nameFocused} />
       </motion.div>
 
       <motion.div className="flex min-w-0 flex-1 flex-col gap-4" {...slideIn(24, 0.1)}>
@@ -91,6 +112,7 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
             </p>
           )}
           <TaskList
+            listRef={listRef}
             tasks={tasks}
             reduced={reduced}
             intro={intro}
@@ -116,6 +138,7 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
 }
 
 interface TaskListProps {
+  listRef: RefObject<HTMLUListElement>
   tasks: Task[]
   reduced: boolean
   intro: number | null
@@ -124,19 +147,20 @@ interface TaskListProps {
 }
 
 /** Mounts once the tasks are loaded, so it knows which cards were there at launch. */
-function TaskList({ tasks, reduced, intro, onEdit, onDelete }: TaskListProps) {
+function TaskList({ listRef, tasks, reduced, intro, onEdit, onDelete }: TaskListProps) {
   const playIntro = intro !== null && !reduced
   // Only the cards present at launch stagger in; a card saved later enters at once.
   const [launchIds] = useState(() => new Map(playIntro ? tasks.map((task, i) => [task.id, i]) : []))
 
   return (
-    <ul aria-label="Completed today" className="flex flex-col gap-2.5">
+    <ul ref={listRef} aria-label="Completed today" className="flex flex-col gap-2.5">
       <AnimatePresence initial={playIntro}>
         {tasks.map((task) => {
           const launchIndex = launchIds.get(task.id)
           return (
             <motion.li
               key={task.id}
+              data-task-id={task.id}
               layout={!reduced}
               initial={reduced ? false : { opacity: 0, x: 24, scale: 0.97 }}
               animate={{

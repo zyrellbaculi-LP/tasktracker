@@ -78,6 +78,24 @@ A fresh review of all ten phases found nothing critical. Fixed from it:
 - **Delete from the edit dialog:** past tasks can now be deleted from History, with Undo.
 - **No default menu:** reload, zoom and DevTools shortcuts no longer ship.
 
+The review's minor findings are fixed too:
+- **Restore:**
+  - a live database file is restored together with its `-wal` changes (this used to be refused);
+  - if the final swap fails, the old data is simply reopened, so the app keeps working;
+  - afterwards, the restored settings decide the Windows startup entry.
+- **Damaged data at startup:** TaskTracker offers to start fresh. The damaged file is kept beside the new one under a dated name, and a backup can then be restored from Account.
+- **Midnight:** a task saved just after midnight shows on the new day at once.
+- **Keyboard focus:**
+  - after a delete on Today, focus moves to the next card;
+  - in History, PageUp, PageDown and T keep focus on a day;
+  - after an edit or delete, focus stays in the day popover;
+  - the toast doesn't close while it has keyboard focus.
+- **Smaller fixes:**
+  - the installed app ignores `ELECTRON_RENDERER_URL`;
+  - updates keep the startup entry (`${isUpdated}` in installer.nsh);
+  - three package versions are pinned;
+  - the title box only references its list while the list is open.
+
 Also changed on request: the Account tab is gone. The avatar pill opens Account, and Ctrl+3 still works.
 
 ## Still open

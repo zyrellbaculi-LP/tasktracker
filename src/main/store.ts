@@ -3,12 +3,13 @@
  *
  * Restore is WAL-aware: the current data is checkpointed and closed, its -wal and
  * -shm files are deleted (left behind, SQLite would replay them onto the restored
- * file and corrupt it), and the backup is copied to a temp file and renamed into
- * place. A safety copy of the current data is taken first, and put back if the
- * restored file won't open.
+ * file and corrupt it), and the backup is copied to a temp file (with SQLite's
+ * backup API, so a live file's -wal contents come along) and renamed into place.
+ * A safety copy of the current data is taken first, and put back if the restored
+ * file won't open. If the swap itself fails, the old data is simply reopened.
  */
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { format } from 'date-fns'
 import { openDatabase, SCHEMA_VERSION } from './db'
@@ -20,7 +21,27 @@ const removeSidecars = (file: string) => {
   rmSync(`${file}-shm`, { force: true })
 }
 
-const NOT_A_BACKUP ='This file isn’t a TaskTracker backup.'
+const NOT_A_BACKUP = 'This file isn’t a TaskTracker backup.'
+
+/** SQLite's codes for a file that is not a database, or is corrupt. */
+const DAMAGED_CODES = new Set(['SQLITE_NOTADB', 'SQLITE_CORRUPT'])
+
+/** True when opening the data failed because the file itself is damaged. */
+export function isDamagedDatabase(error: unknown): boolean {
+  return error instanceof Database.SqliteError && DAMAGED_CODES.has(error.code.split('_').slice(0, 2).join('_'))
+}
+
+/**
+ * Moves a damaged data file (and its -wal/-shm) aside under a dated name, so a fresh
+ * one can start in its place. Returns where it went; nothing is deleted.
+ */
+export function moveAside(file: string, now: Date): string {
+  const stem = basename(file, extname(file))
+  const kept = join(dirname(file), `${stem}-damaged-${format(now, 'yyyy-MM-dd-HHmmss')}${extname(file)}`)
+  renameSync(file, kept)
+  removeSidecars(file)
+  return kept
+}
 
 /** A problem with a backup file, worded for the user. */
 export class BackupError extends Error {}
@@ -59,9 +80,35 @@ export function inspectBackup(file: string): BackupInfo {
   }
 }
 
+/**
+ * Copies a database file with SQLite's online backup, which includes changes still
+ * in its -wal file (a plain file copy would drop them), as one standalone file.
+ */
+async function copyDatabase(source: string, target: string): Promise<void> {
+  const hadSidecars = existsSync(`${source}-wal`) || existsSync(`${source}-shm`)
+  const db = new Database(source, { readonly: true, fileMustExist: true })
+  try {
+    await db.backup(target)
+  } catch {
+    throw new BackupError(NOT_A_BACKUP)
+  } finally {
+    db.close()
+    if (!hadSidecars) removeSidecars(source)
+  }
+  const copy = new Database(target)
+  try {
+    copy.pragma('journal_mode = DELETE')
+  } finally {
+    copy.close()
+  }
+  removeSidecars(target)
+}
+
 export interface DataStoreOptions {
   /** Clock for task times and safety backup names. */
   now?: () => Date
+  /** File moves used by restore; tests replace them to simulate a locked file. */
+  fileOps?: { rename?: typeof renameSync; copy?: typeof copyFileSync }
 }
 
 export class DataStore {
@@ -69,12 +116,16 @@ export class DataStore {
   tasks!: TaskRepo
   settings!: SettingsRepo
   private readonly now: () => Date
+  private readonly rename: typeof renameSync
+  private readonly copy: typeof copyFileSync
 
   constructor(
     readonly file: string,
     options: DataStoreOptions = {}
   ) {
     this.now = options.now ?? (() => new Date())
+    this.rename = options.fileOps?.rename ?? renameSync
+    this.copy = options.fileOps?.copy ?? copyFileSync
     this.open()
   }
 
@@ -111,11 +162,12 @@ export class DataStore {
 
     // Copy next to the data file so the final rename stays on one drive, and check the copy.
     const temp = `${this.file}.restore-tmp`
-    copyFileSync(source, temp)
     try {
+      await copyDatabase(source, temp)
       inspectBackup(temp)
     } catch (error) {
       rmSync(temp, { force: true })
+      removeSidecars(temp)
       throw error
     }
 
@@ -123,15 +175,24 @@ export class DataStore {
     this.close()
     removeSidecars(this.file)
 
+    let swapped = false
     try {
-      renameSync(temp, this.file)
+      this.rename(temp, this.file)
+      swapped = true
       this.open()
     } catch (error) {
-      // Put the old data back rather than leave the app without any.
       rmSync(temp, { force: true })
-      this.close()
-      removeSidecars(this.file)
-      copyFileSync(safetyBackup, this.file)
+      if (swapped) {
+        // The restored file won't open: put the old data back.
+        this.close()
+        removeSidecars(this.file)
+        try {
+          this.copy(safetyBackup, this.file)
+        } catch {
+          // Keep going: reopening below is what matters, and the safety copy stays.
+        }
+      }
+      // If the swap failed, the old file was never touched; just reopen it.
       this.open()
       throw error
     }

@@ -60,6 +60,16 @@ describe('Toast', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
+  it('does not close while keyboard focus is inside it', () => {
+    act(() => show({ message: 'Task deleted', action: { label: 'Undo', onClick: () => undefined } }))
+    act(() => screen.getByRole('button', { name: 'Undo' }).focus())
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(screen.getByRole('status')).toHaveTextContent('Task deleted')
+    act(() => screen.getByRole('button', { name: 'Undo' }).blur())
+    act(() => vi.advanceTimersByTime(5100))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
   it('a new toast replaces the current one', () => {
     act(() => show({ message: 'First' }))
     act(() => show({ message: 'Second' }))

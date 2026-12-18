@@ -6,13 +6,14 @@ import { createDataService, type DataServiceDeps } from './data'
 import { registerIpc } from './ipc'
 import { closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
 import { displayDataPath } from './paths'
-import { DataStore } from './store'
+import { DataStore, isDamagedDatabase, moveAside } from './store'
 import { testOverrides } from './testHooks'
 import { createTray } from './tray'
 
 const TITLE_BAR_HEIGHT = 36
 
-const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+// Development only: the installed app never loads a page from elsewhere.
+const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 /** Phase 10 e2e hooks; always empty in the installed app. */
 const overrides = testOverrides(process.env, app.isPackaged)
 
@@ -109,14 +110,18 @@ function dataServiceDeps(dataStore: DataStore): DataServiceDeps {
       return response === 0
     },
     renderPdf,
-    afterRestore: () => parent()?.webContents.reload(),
+    afterRestore: () => {
+      // The restored settings decide the Windows startup entry, as they do at launch.
+      applyLaunchAtStartup(dataStore.settings.getAll()['behaviour.launchAtStartup'])
+      parent()?.webContents.reload()
+    },
     reveal: (path) => shell.showItemInFolder(path)
   }
 }
 
 /** Opens %APPDATA%\TaskTracker\tasktracker.db, purges old soft-deletes and wires up IPC. */
 function startDataLayer(): void {
-  const dbFile = join(app.getPath('userData'), 'tasktracker.db')
+  const dbFile = dataFile()
   const dataStore = new DataStore(dbFile)
   store = dataStore
   dataStore.tasks.purgeDeleted()
@@ -139,6 +144,46 @@ function startDataLayer(): void {
     dataPath: () => displayDataPath(dbFile, app.getPath('appData')),
     data: createDataService(dataServiceDeps(dataStore))
   })
+}
+
+const dataFile = () => join(app.getPath('userData'), 'tasktracker.db')
+
+/**
+ * Starts the data layer. A damaged data file is not a dead end: the user can move it
+ * aside (nothing is deleted) and start fresh, then restore a backup from Account.
+ */
+function openData(): boolean {
+  try {
+    startDataLayer()
+    return true
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (!isDamagedDatabase(error)) {
+      dialog.showErrorBox('TaskTracker could not open its data', message)
+      return false
+    }
+    const choice = dialog.showMessageBoxSync({
+      type: 'warning',
+      title: 'TaskTracker could not open its data',
+      message: 'Your TaskTracker data file is damaged.',
+      detail:
+        'Start fresh keeps the damaged file beside the new one, renamed with today’s date. ' +
+        'You can then bring your tasks back from a backup in Account → Restore from backup.',
+      buttons: ['Start fresh', 'Quit'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+    if (choice !== 0) return false
+    try {
+      moveAside(dataFile(), new Date())
+      startDataLayer()
+      return true
+    } catch (retryError) {
+      dialog.showErrorBox('TaskTracker could not open its data', retryError instanceof Error ? retryError.message : String(retryError))
+      return false
+    }
+  }
 }
 
 function createMainWindow(): BrowserWindow {
@@ -240,11 +285,7 @@ if (primary) void app.whenReady().then(() => {
   // No default menu: its Ctrl+R (reload, losing a draft), zoom and DevTools keys must not ship.
   Menu.setApplicationMenu(null)
   hardenWebContents()
-  try {
-    startDataLayer()
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    dialog.showErrorBox('TaskTracker could not open its data', message)
+  if (!openData()) {
     app.quit()
     return
   }

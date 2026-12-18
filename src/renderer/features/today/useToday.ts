@@ -10,12 +10,13 @@ import { parseIsoDate, toIsoDate, weekKey, weekRange } from '@shared/week'
 
 export const CLOCK_CHECK_MS = 30_000
 
-/** Local 'YYYY-MM-DD' for today, kept current. */
-export function useTodayIso(): string {
+/** Local 'YYYY-MM-DD' for today, kept current; `recheck` reads the clock now. */
+export function useTodayClock(): { today: string; recheck(): void } {
   const [today, setToday] = useState(() => toIsoDate(new Date()))
+  const recheck = useCallback(() => setToday(toIsoDate(new Date())), [])
 
   useEffect(() => {
-    const check = () => setToday(toIsoDate(new Date()))
+    const check = recheck
     const timer = setInterval(check, CLOCK_CHECK_MS)
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
@@ -24,9 +25,14 @@ export function useTodayIso(): string {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [])
+  }, [recheck])
 
-  return today
+  return { today, recheck }
+}
+
+/** Local 'YYYY-MM-DD' for today, kept current. */
+export function useTodayIso(): string {
+  return useTodayClock().today
 }
 
 export interface TodayData {

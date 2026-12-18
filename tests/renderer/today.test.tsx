@@ -60,6 +60,15 @@ const nameField = () => screen.getByRole('textbox', { name: 'Task Name' })
 const titleField = () => screen.getByRole('combobox', { name: 'Title' })
 
 describe('Log a task form', () => {
+  it('the title list is only referenced while it is open', async () => {
+    const user = await renderToday()
+    expect(titleField()).not.toHaveAttribute('aria-controls')
+    await seed(new Date(2026, 11, 16, 9, 0), task({ title: 'Fire Safety' }))
+    await user.type(titleField(), 'Fi')
+    const listbox = await screen.findByRole('listbox')
+    expect(titleField()).toHaveAttribute('aria-controls', listbox.id)
+  })
+
   it('shows the live date chip', async () => {
     await renderToday()
     expect(screen.getByText('Thu 17 Dec 2026 · Week 51')).toBeInTheDocument()
@@ -230,6 +239,28 @@ describe('Completed today', () => {
     await waitFor(() => expect(cards()).toHaveLength(1))
     await user.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(cards()).toHaveLength(2))
+  })
+
+  it('after deleting a card, focus moves to the next card', async () => {
+    await seed(new Date(2026, 11, 17, 9, 0), task({ taskName: 'A' }))
+    await seed(new Date(2026, 11, 17, 10, 0), task({ taskName: 'B' }))
+    await seed(new Date(2026, 11, 17, 11, 0), task({ taskName: 'C' }))
+    const user = await renderToday()
+    await user.click(await screen.findByRole('button', { name: 'Delete B' }))
+    await waitFor(() => expect(cards()).toHaveLength(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit C' })).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: 'Delete C' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit A' })).toHaveFocus())
+  })
+
+  it('a task saved just after midnight shows at once on the new day', async () => {
+    vi.setSystemTime(new Date(2026, 11, 17, 23, 59, 50))
+    const user = await renderToday()
+    vi.setSystemTime(new Date(2026, 11, 18, 0, 0, 5))
+    await user.type(nameField(), 'Past midnight')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    await waitFor(() => expect(within(list()).getByText('Past midnight')).toBeInTheDocument())
+    expect(screen.getByText('Fri 18 Dec 2026 · Week 51')).toBeInTheDocument()
   })
 
   it('clicking a card opens the edit dialog; saving updates the card', async () => {
