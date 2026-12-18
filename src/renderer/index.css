@@ -68,3 +68,11 @@
 @utility no-drag {
   -webkit-app-region: no-drag;
 }
+
+/*
+ * Date fields show the app's own format ("Thu 17 Dec 2026") on top until focused;
+ * the native digits, which follow the Windows locale, only appear while editing.
+ */
+.date-field:not(:focus)::-webkit-datetime-edit {
+  opacity: 0;
+}

@@ -8,6 +8,8 @@ import { useAnimate, useReducedMotionConfig } from 'framer-motion'
 import { Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { Task, TaskType } from '@shared/types'
+import { parseIsoDate } from '@shared/week'
+import { format } from 'date-fns'
 import { FIELD, FIELD_ERROR, LABEL } from '../../components/fieldStyles'
 import { TypeToggle } from '../../components/TypeToggle'
 import { FUTURE_DATE, NAME_REQUIRED, SHAKE, SHAKE_MS, TITLE_PLACEHOLDER } from './formRules'
@@ -157,18 +159,28 @@ export function EditTaskDialog({ task, maxDate, onSaved, onDelete, onClose }: Pr
           <label htmlFor={`${ids}-date`} className={LABEL}>
             Date
           </label>
-          <input
-            id={`${ids}-date`}
-            type="date"
-            value={date}
-            max={maxDate}
-            required
-            onChange={(event) => {
-              setDate(event.target.value)
-              if (!nameInvalid) setError(null)
-            }}
-            className={`${FIELD} h-11`}
-          />
+          <div className="relative">
+            <input
+              id={`${ids}-date`}
+              type="date"
+              value={date}
+              max={maxDate}
+              required
+              onChange={(event) => {
+                setDate(event.target.value)
+                if (!nameInvalid) setError(null)
+              }}
+              className={`${FIELD} date-field peer h-11`}
+            />
+            {/^\d{4}-\d{2}-\d{2}$/.test(date) && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3.5 text-[14px] text-tx peer-focus:invisible"
+              >
+                {format(parseIsoDate(date), 'EEE d MMM yyyy')}
+              </span>
+            )}
+          </div>
         </div>
 
         {error && (

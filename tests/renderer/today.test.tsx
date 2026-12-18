@@ -263,6 +263,18 @@ describe('Completed today', () => {
     expect(screen.getByText('Fri 18 Dec 2026 · Week 51')).toBeInTheDocument()
   })
 
+  it('the edit dialog shows the date as the app writes it, not in the system format', async () => {
+    await seed(new Date(2026, 11, 17, 9, 0), task({ taskName: 'Storyboard' }))
+    const user = await renderToday()
+    await user.click(await screen.findByRole('button', { name: 'Edit Storyboard' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' })
+    expect(within(dialog).getByText('Thu 17 Dec 2026')).toBeInTheDocument()
+    const date = within(dialog).getByLabelText('Date')
+    await user.clear(date)
+    await user.type(date, '2026-12-16')
+    expect(within(dialog).getByText('Wed 16 Dec 2026')).toBeInTheDocument()
+  })
+
   it('clicking a card opens the edit dialog; saving updates the card', async () => {
     await seed(new Date(2026, 11, 17, 9, 0), task({ taskName: 'Storyboard', notes: 'first pass' }))
     const user = await renderToday()

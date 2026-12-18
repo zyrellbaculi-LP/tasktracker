@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { closeAction, HIDDEN_ARG, startsHidden, trayMenuTemplate } from '../src/main/lifecycle'
+import { alignedCenter, closeAction, HIDDEN_ARG, startsHidden, trayMenuTemplate } from '../src/main/lifecycle'
 
 describe('startsHidden (PLAN 10: launch at startup)', () => {
   it('is true only when started with --hidden', () => {
@@ -38,5 +38,24 @@ describe('trayMenuTemplate (PLAN 7.6)', () => {
     expect(actions.open).toHaveBeenCalledOnce()
     expect(actions.newTask).toHaveBeenCalledOnce()
     expect(actions.quit).toHaveBeenCalledOnce()
+  })
+})
+
+describe('alignedCenter', () => {
+  const work = { x: 0, y: 0, width: 1536, height: 864 }
+
+  it('centres the window on whole physical pixels at 125% scaling', () => {
+    const { x, y } = alignedCenter(work, { width: 1280, height: 800 }, 1.25)
+    expect(Number.isInteger(x * 1.25) && Number.isInteger(y * 1.25)).toBe(true)
+    expect(Math.abs(x - 128)).toBeLessThanOrEqual(4)
+    expect(Math.abs(y - 32)).toBeLessThanOrEqual(4)
+  })
+
+  it('is the plain centre at 100%', () => {
+    expect(alignedCenter({ x: 0, y: 0, width: 1920, height: 1040 }, { width: 1280, height: 800 }, 1)).toEqual({ x: 320, y: 120 })
+  })
+
+  it('stays inside a work area smaller than the window', () => {
+    expect(alignedCenter({ x: 10, y: 20, width: 1000, height: 600 }, { width: 1280, height: 800 }, 1)).toEqual({ x: 10, y: 20 })
   })
 })

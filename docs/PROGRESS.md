@@ -37,9 +37,6 @@ The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`.
 - `write-excel-file` is used instead of `exceljs`, because exceljs has open security advisories.
 - `npm audit` still lists 4 moderate advisories, all from `minimatch` inside `archiver`. The app never runs that code.
 - Vitest used to fail with "failed to find the runner" now and then. The cause: on Windows, a working folder spelled `c:\…` (lowercase drive, as VS Code opens it) loads two copies of Vitest. `npm test` now goes through `scripts/vitest.mjs`, which starts Vitest from the uppercase path.
-- Deferred minor issues:
-  - the window opens at 1282×802 instead of 1280×800;
-  - the date field in the edit dialog uses the system's date format.
 
 ## Phase 8 in brief
 
@@ -95,6 +92,12 @@ The review's minor findings are fixed too:
   - updates keep the startup entry (`${isUpdated}` in installer.nsh);
   - three package versions are pinned;
   - the title box only references its list while the list is open.
+
+The small items left from earlier phases are fixed too:
+- **Window size:** it opens with a 1280×800 page. At 125% display scaling it used to come out at 1281×802; it is now placed on whole pixels.
+- **Edit dialog date:** it reads like the rest of the app ("Thu 17 Dec 2026"). The native digits only show while you edit the date.
+- **Installer:** no longer ships Electron's unused `default_app.asar`.
+- **Tray icon:** Windows gives it a real slot in the notification area. With the taskbar set to auto-hide it could not be seen in a screenshot.
 
 Also changed on request: the Account tab is gone. The avatar pill opens Account, and Ctrl+3 still works.
 

@@ -1,16 +1,18 @@
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell, type Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, session, shell, type Tray } from 'electron'
 import { EVENTS } from '@shared/ipc'
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { createDataService, type DataServiceDeps } from './data'
 import { registerIpc } from './ipc'
-import { closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
+import { alignedCenter, closeAction, HIDDEN_ARG, startsHidden } from './lifecycle'
 import { displayDataPath } from './paths'
 import { DataStore, isDamagedDatabase, moveAside } from './store'
 import { testOverrides } from './testHooks'
 import { createTray } from './tray'
 
 const TITLE_BAR_HEIGHT = 36
+/** PLAN 7: the window opens at 1280×800. */
+const WINDOW_SIZE = { width: 1280, height: 800 }
 
 // Development only: the installed app never loads a page from elsewhere.
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
@@ -188,8 +190,7 @@ function openData(): boolean {
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    ...WINDOW_SIZE,
     minWidth: 1100,
     minHeight: 700,
     show: false,
@@ -209,6 +210,10 @@ function createMainWindow(): BrowserWindow {
       spellcheck: true
     }
   })
+
+  // Centre on whole pixels, so fractional display scaling doesn't round the size up.
+  const { workArea, scaleFactor } = screen.getPrimaryDisplay()
+  win.setBounds({ ...alignedCenter(workArea, WINDOW_SIZE, scaleFactor), ...WINDOW_SIZE })
 
   mainWindow = win
   win.once('ready-to-show', () => {

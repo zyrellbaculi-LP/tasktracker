@@ -29,3 +29,28 @@ export function trayMenuTemplate(actions: TrayActions): MenuItemConstructorOptio
     { label: 'Quit', click: () => actions.quit() }
   ]
 }
+
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where to put a window of `size` centred in `work`, on whole physical pixels.
+ * At fractional scaling (e.g. 125%) a frameless window placed between pixels is
+ * rounded one pixel larger, so 1280×800 would open at 1281×802.
+ */
+export function alignedCenter(work: Rect, size: { width: number; height: number }, scale: number): { x: number; y: number } {
+  const align = (start: number, room: number, length: number) => {
+    const centre = start + Math.max(0, Math.floor((room - length) / 2))
+    for (let offset = 0; offset <= 8; offset++) {
+      for (const candidate of [centre - offset, centre + offset]) {
+        if (candidate >= start && Number.isInteger(Math.round(candidate * scale * 1e6) / 1e6)) return candidate
+      }
+    }
+    return centre
+  }
+  return { x: align(work.x, work.width, size.width), y: align(work.y, work.height, size.height) }
+}

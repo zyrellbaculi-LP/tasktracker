@@ -20,6 +20,8 @@ asarUnpack:
 npmRebuild: false
 # Package the Electron already in node_modules instead of downloading it again.
 electronDist: node_modules/electron/dist
+# Removes Electron's unused default_app.asar from the packaged app.
+afterPack: scripts/after-pack.mjs
 win:
   target: nsis
   icon: resources/icon.ico
