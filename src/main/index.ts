@@ -1,5 +1,5 @@
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell, type Tray } from 'electron'
 import { EVENTS } from '@shared/ipc'
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
 import { createDataService, type DataServiceDeps } from './data'
@@ -237,6 +237,8 @@ app.on('before-quit', () => {
 })
 
 if (primary) void app.whenReady().then(() => {
+  // No default menu: its Ctrl+R (reload, losing a draft), zoom and DevTools keys must not ship.
+  Menu.setApplicationMenu(null)
   hardenWebContents()
   try {
     startDataLayer()

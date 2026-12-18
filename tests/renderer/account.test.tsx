@@ -27,7 +27,7 @@ async function renderAccount(initial: Partial<Settings> = {}) {
   api = installFakeApi({ 'profile.username': 'Zyzy', ...initial })
   render(<App />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('tab', { name: 'Account' }))
+  await user.click(await screen.findByRole('button', { name: 'Zyzy, open Account' }))
   await screen.findByRole('heading', { name: 'Your profile' })
   return user
 }
@@ -96,7 +96,7 @@ describe('Your profile', () => {
     const user = userEvent.setup({ applyAccept: false })
     api = installFakeApi({ 'profile.username': 'Zyzy' })
     render(<App />)
-    await user.click(await screen.findByRole('tab', { name: 'Account' }))
+    await user.click(await screen.findByRole('button', { name: 'Zyzy, open Account' }))
     await user.upload(await screen.findByLabelText('Choose a photo'), new File(['x'], 'a.gif', { type: 'image/gif' }))
     expect(await screen.findByText('Choose a PNG or JPG image')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

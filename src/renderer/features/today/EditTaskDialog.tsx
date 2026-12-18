@@ -1,10 +1,11 @@
 /**
  * Edit a task (PLAN 10): the form's fields plus the date, so a task can move to
- * another day (not into the future). A native modal <dialog>: Esc or Cancel
- * discards the changes, and focus goes back to what opened it.
+ * another day (not into the future), and Delete (with Undo, on Today and History).
+ * A native modal <dialog>: Esc or Cancel discards the changes, and focus goes back
+ * to what opened it.
  */
 import { useAnimate, useReducedMotionConfig } from 'framer-motion'
-import { X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { Task, TaskType } from '@shared/types'
 import { FIELD, FIELD_ERROR, LABEL } from '../../components/fieldStyles'
@@ -17,10 +18,12 @@ interface Props {
   /** Latest allowed date (today), 'YYYY-MM-DD'. */
   maxDate: string
   onSaved(task: Task): void
+  /** The parent closes the dialog, deletes the task and offers Undo. */
+  onDelete(task: Task): void
   onClose(): void
 }
 
-export function EditTaskDialog({ task, maxDate, onSaved, onClose }: Props) {
+export function EditTaskDialog({ task, maxDate, onSaved, onDelete, onClose }: Props) {
   const ids = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -174,7 +177,16 @@ export function EditTaskDialog({ task, maxDate, onSaved, onClose }: Props) {
           </p>
         )}
 
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onDelete(task)}
+            disabled={saving}
+            className="mr-auto flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-medium text-er hover:bg-sf2 disabled:opacity-70"
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Delete task
+          </button>
           <button
             type="button"
             onClick={onClose}

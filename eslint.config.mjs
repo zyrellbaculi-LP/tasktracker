@@ -21,7 +21,7 @@ export default tseslint.config(
       // Providers ship with their hook in one file; that is fine for fast refresh.
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true, allowExportNames: ['useSettings', 'useTheme', 'useToast'] }
+        { allowConstantExport: true, allowExportNames: ['useSettings', 'useTheme', 'useToast', 'useTaskDraft'] }
       ]
     }
   },

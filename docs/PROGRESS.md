@@ -36,7 +36,7 @@ The build followed [PLAN.md](PLAN.md) §12, one commit per phase, all on `main`.
 
 - `write-excel-file` is used instead of `exceljs`, because exceljs has open security advisories.
 - `npm audit` still lists 4 moderate advisories, all from `minimatch` inside `archiver`. The app never runs that code.
-- Vitest sometimes fails with "failed to find the runner" for 10–20 minutes. Re-running fixes it, and the cause is still unknown. The Vitest config already sets `fsModuleCache: false`.
+- Vitest used to fail with "failed to find the runner" now and then. The cause: on Windows, a working folder spelled `c:\…` (lowercase drive, as VS Code opens it) loads two copies of Vitest. `npm test` now goes through `scripts/vitest.mjs`, which starts Vitest from the uppercase path.
 - Deferred minor issues:
   - the window opens at 1282×802 instead of 1280×800;
   - the date field in the edit dialog uses the system's date format.
@@ -69,6 +69,16 @@ All phases are done. `npm run e2e` builds the app and runs Playwright against it
   - injected inline scripts, remote fetches and remote images are refused;
   - the renderer has no `require` or `process`, and cannot open windows or navigate away.
 - **Test-only hooks** (`src/main/testHooks.ts`): `TASKTRACKER_EXPORT_DIR` skips the save dialog and `TASKTRACKER_USER_DATA` moves the data folder. The installed app ignores both, and both must be absolute paths.
+
+## After the final review
+
+A fresh review of all ten phases found nothing critical. Fixed from it:
+- **Tab keys:** the header tabs move with the arrow keys, Home and End.
+- **Draft kept:** a half-typed task in Log a task survives switching to History or Account.
+- **Delete from the edit dialog:** past tasks can now be deleted from History, with Undo.
+- **No default menu:** reload, zoom and DevTools shortcuts no longer ship.
+
+Also changed on request: the Account tab is gone. The avatar pill opens Account, and Ctrl+3 still works.
 
 ## Still open
 

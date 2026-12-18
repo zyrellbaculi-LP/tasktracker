@@ -17,8 +17,13 @@ async function openTab(name: 'History' | 'Account') {
   api = installFakeApi({ 'profile.username': 'Zyzy' })
   render(<App />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('tab', { name }))
-  await screen.findByRole('tabpanel', { name })
+  if (name === 'Account') {
+    await user.click(await screen.findByRole('button', { name: 'Zyzy, open Account' }))
+    await screen.findByRole('region', { name })
+  } else {
+    await user.click(await screen.findByRole('tab', { name }))
+    await screen.findByRole('tabpanel', { name })
+  }
   return user
 }
 

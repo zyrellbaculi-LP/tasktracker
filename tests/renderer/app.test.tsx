@@ -13,6 +13,8 @@ async function renderApp() {
 }
 
 const panel = (name: string) => screen.findByRole('tabpanel', { name })
+/** Account is opened from the avatar pill, not a tab. */
+const account = () => screen.findByRole('region', { name: 'Account' })
 
 describe('App shell', () => {
   it('opens on Today', async () => {
@@ -27,12 +29,12 @@ describe('App shell', () => {
     expect(screen.queryByRole('tabpanel', { name: 'Today' })).not.toBeInTheDocument()
   })
 
-  it('Ctrl+1, Ctrl+2 and Ctrl+3 switch tabs', async () => {
+  it('Ctrl+1 and Ctrl+2 switch tabs; Ctrl+3 opens Account', async () => {
     const user = await renderApp()
     await user.keyboard('{Control>}2{/Control}')
     expect(await panel('History')).toBeInTheDocument()
     await user.keyboard('{Control>}3{/Control}')
-    expect(await panel('Account')).toBeInTheDocument()
+    expect(await account()).toBeInTheDocument()
     await user.keyboard('{Control>}1{/Control}')
     expect(await panel('Today')).toBeInTheDocument()
   })
@@ -48,7 +50,7 @@ describe('App shell', () => {
   it('Ctrl+N goes to Today and focuses Task Name', async () => {
     const user = await renderApp()
     await user.keyboard('{Control>}3{/Control}')
-    await panel('Account')
+    await account()
     await user.keyboard('{Control>}n{/Control}')
     expect(await panel('Today')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveFocus())
@@ -80,6 +82,40 @@ describe('App shell', () => {
   it('the avatar pill opens Account', async () => {
     const user = await renderApp()
     await user.click(screen.getByRole('button', { name: 'Zyzy, open Account' }))
-    expect(await panel('Account')).toBeInTheDocument()
+    expect(await account()).toBeInTheDocument()
+  })
+
+  it('there is no Account tab', async () => {
+    await renderApp()
+    expect(screen.queryByRole('tab', { name: 'Account' })).not.toBeInTheDocument()
+  })
+
+  it('a half-typed task survives a trip to History and Account', async () => {
+    const user = await renderApp()
+    await user.type(await screen.findByRole('textbox', { name: 'Task Name' }), 'Storyboard')
+    await user.click(screen.getByRole('radio', { name: /assignment/i }))
+    await user.type(screen.getByRole('combobox', { name: 'Title' }), 'Q1 one-pager')
+    await user.type(screen.getByRole('textbox', { name: /notes/i }), 'v2')
+    await user.click(screen.getByRole('tab', { name: 'History' }))
+    await panel('History')
+    await user.keyboard('{Control>}3{/Control}')
+    await account()
+    await user.click(screen.getByRole('tab', { name: 'Today' }))
+
+    expect(await screen.findByRole('textbox', { name: 'Task Name' })).toHaveValue('Storyboard')
+    expect(screen.getByRole('radio', { name: /assignment/i })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Title' })).toHaveValue('Q1 one-pager')
+    expect(screen.getByRole('textbox', { name: /notes/i })).toHaveValue('v2')
+  })
+
+  it('saving clears the draft for the next task', async () => {
+    const user = await renderApp()
+    await user.type(await screen.findByRole('textbox', { name: 'Task Name' }), 'Storyboard')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Task Name' })).toHaveValue(''))
+    await user.click(screen.getByRole('tab', { name: 'History' }))
+    await panel('History')
+    await user.click(screen.getByRole('tab', { name: 'Today' }))
+    expect(await screen.findByRole('textbox', { name: 'Task Name' })).toHaveValue('')
   })
 })

@@ -1,7 +1,8 @@
 /**
  * "Log a task" form (PLAN 7.2). Task Name is required: an empty one shakes the
  * field and saves nothing. Ctrl+Enter saves from any field; Enter alone never
- * does. The last-used type is remembered on this computer.
+ * does. The last-used type is remembered on this computer. The fields live in the
+ * shared draft (./draft), so they survive a switch to another screen.
  */
 import { useAnimate, useReducedMotionConfig } from 'framer-motion'
 import { CalendarDays, Check } from 'lucide-react'
@@ -11,12 +12,9 @@ import { FIELD, FIELD_ERROR, LABEL } from '../../components/fieldStyles'
 import { TypeToggle } from '../../components/TypeToggle'
 import { dateChipLabel } from '../../lib/format'
 import { parseIsoDate } from '@shared/week'
-import { LAST_TYPE_KEY, NAME_REQUIRED, SAVED_MS, SHAKE, SHAKE_MS, TITLE_PLACEHOLDER } from './formRules'
+import { useTaskDraft } from './draft'
+import { LAST_TYPE_KEY, NAME_REQUIRED, SAVED_MS, SHAKE, SHAKE_MS, TITLE_PLACEHOLDER, type TaskDraft } from './formRules'
 import { TitleCombobox } from './TitleCombobox'
-
-function readLastType(): TaskType {
-  return localStorage.getItem(LAST_TYPE_KEY) === 'assignment' ? 'assignment' : 'course'
-}
 
 interface Props {
   today: string
@@ -28,10 +26,12 @@ interface Props {
 
 export function TaskForm({ today, onSaved, focusName, onNameFocused }: Props) {
   const ids = useId()
-  const [taskName, setTaskName] = useState('')
-  const [type, setType] = useState<TaskType>(readLastType)
-  const [title, setTitle] = useState('')
-  const [notes, setNotes] = useState('')
+  const [draft, setDraft] = useTaskDraft()
+  const { taskName, type, title, notes } = draft
+  const edit = (patch: Partial<TaskDraft>) => setDraft((current) => ({ ...current, ...patch }))
+  const setTaskName = (value: string) => edit({ taskName: value })
+  const setTitle = (value: string) => edit({ title: value })
+  const setNotes = (value: string) => edit({ notes: value })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -52,7 +52,7 @@ export function TaskForm({ today, onSaved, focusName, onNameFocused }: Props) {
   }, [saved])
 
   const chooseType = (next: TaskType) => {
-    setType(next)
+    edit({ type: next })
     localStorage.setItem(LAST_TYPE_KEY, next)
   }
 
@@ -67,9 +67,8 @@ export function TaskForm({ today, onSaved, focusName, onNameFocused }: Props) {
     setSaving(true)
     try {
       const task = await window.api.tasks.create({ taskName, type, title, notes })
-      setTaskName('')
-      setTitle('')
-      setNotes('')
+      // Keep the type for the next task; clear the rest.
+      edit({ taskName: '', title: '', notes: '' })
       setError(null)
       setSaved(true)
       nameRef.current?.focus()

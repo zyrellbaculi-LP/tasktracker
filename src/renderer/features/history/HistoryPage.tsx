@@ -15,6 +15,7 @@ import { Segmented, type SegmentOption } from '../../components/Segmented'
 import { useLoaded } from '../../hooks/useLoaded'
 import { popoverPlacement, type Placement } from '../../lib/calendar'
 import { EditTaskDialog } from '../today/EditTaskDialog'
+import { useDeleteTask } from '../today/useDeleteTask'
 import { useTodayIso } from '../today/useToday'
 import { DayCell } from './DayCell'
 import { DayPopover } from './DayPopover'
@@ -206,9 +207,15 @@ export function HistoryPage() {
     return () => window.removeEventListener('resize', place)
   }, [openDate, openRow, openCol, rows.length])
 
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const deleteTask = useDeleteTask(reload)
   const onEdited = () => {
     setEditing(null)
-    setVersion((v) => v + 1)
+    reload()
+  }
+  const onDeleteFromDialog = (task: Task) => {
+    setEditing(null)
+    void deleteTask(task)
   }
 
   if (!gridCounts) return null
@@ -343,7 +350,13 @@ export function HistoryPage() {
       )}
 
       {editing && (
-        <EditTaskDialog task={editing} maxDate={today} onSaved={onEdited} onClose={() => setEditing(null)} />
+        <EditTaskDialog
+          task={editing}
+          maxDate={today}
+          onSaved={onEdited}
+          onDelete={onDeleteFromDialog}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   )

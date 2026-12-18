@@ -219,6 +219,19 @@ describe('Completed today', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Task restored')
   })
 
+  it('Delete in the edit dialog removes the card, with Undo', async () => {
+    await seed(new Date(2026, 11, 17, 9, 0), task({ taskName: 'A' }))
+    await seed(new Date(2026, 11, 17, 10, 0), task({ taskName: 'B' }))
+    const user = await renderToday()
+    await user.click(await screen.findByRole('button', { name: 'Edit B' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit task' })).getByRole('button', { name: 'Delete task' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
+    await waitFor(() => expect(cards()).toHaveLength(1))
+    await user.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(cards()).toHaveLength(2))
+  })
+
   it('clicking a card opens the edit dialog; saving updates the card', async () => {
     await seed(new Date(2026, 11, 17, 9, 0), task({ taskName: 'Storyboard', notes: 'first pass' }))
     const user = await renderToday()

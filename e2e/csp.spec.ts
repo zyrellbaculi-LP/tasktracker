@@ -21,10 +21,12 @@ test('the built page carries the strict production CSP', async () => {
 
 test('the app itself causes no CSP violations', async () => {
   const { page, consoleProblems } = run
-  for (const tab of ['History', 'Account', 'Today']) {
+  for (const tab of ['History', 'Today']) {
     await page.getByRole('tab', { name: tab }).click()
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
   }
+  await page.getByRole('button', { name: /open Account$/ }).click()
+  await expect(page.getByRole('region', { name: 'Account' })).toBeVisible()
   expect(consoleProblems.filter((text) => /Content Security Policy/i.test(text))).toEqual([])
 })
 
@@ -78,4 +80,9 @@ test('the renderer is sandboxed and cannot open windows or navigate away', async
   await page.waitForTimeout(500)
   expect(page.url()).toBe(start)
   expect(app.windows()).toHaveLength(1)
+})
+
+test('there is no default menu, so its reload, zoom and DevTools shortcuts do nothing', async () => {
+  const menu = await run.app.evaluate(({ Menu }) => Menu.getApplicationMenu())
+  expect(menu).toBeNull()
 })

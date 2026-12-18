@@ -12,6 +12,7 @@ import { CountChips } from './CountChips'
 import { EditTaskDialog } from './EditTaskDialog'
 import { TaskCard } from './TaskCard'
 import { TaskForm } from './TaskForm'
+import { useDeleteTask } from './useDeleteTask'
 import { useTodayData, useTodayIso } from './useToday'
 import { WeekStrip } from './WeekStrip'
 
@@ -51,21 +52,10 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
     show({ message: `Task saved to Week ${weekNumber(task.weekKey)}` })
   }
 
-  const onDelete = async (task: Task) => {
-    await window.api.tasks.remove(task.id)
-    await reload()
-    show({
-      message: 'Task deleted',
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          void window.api.tasks
-            .restore(task.id)
-            .then(reload)
-            .then(() => show({ message: 'Task restored' }))
-        }
-      }
-    })
+  const onDelete = useDeleteTask(reload)
+  const onDeleteFromDialog = (task: Task) => {
+    setEditing(null)
+    void onDelete(task)
   }
 
   const onEdited = () => {
@@ -113,7 +103,13 @@ export function TodayPage({ focusName = false, onNameFocused = noop, introDelay 
       </motion.div>
 
       {editing && (
-        <EditTaskDialog task={editing} maxDate={today} onSaved={onEdited} onClose={() => setEditing(null)} />
+        <EditTaskDialog
+          task={editing}
+          maxDate={today}
+          onSaved={onEdited}
+          onDelete={onDeleteFromDialog}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   )

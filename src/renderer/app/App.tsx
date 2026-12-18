@@ -1,5 +1,7 @@
 /**
- * App shell (PLAN 7): title bar, header, and the three screens. Settings and theme
+ * App shell (PLAN 7): title bar, header, and the three screens (Today and History
+ * are tabs; Account opens from the avatar pill). The Today form's draft lives here,
+ * so a half-typed task survives a look at another screen. Settings and theme
  * providers wrap everything; tab switches crossfade and slide 12px (PLAN 9). On
  * launch a short splash plays, then the Today panels slide in (PLAN 7.5). The
  * theme's decoration sits behind everything (PLAN 8.4).
@@ -11,6 +13,7 @@ import { TitleBar } from '../components/TitleBar'
 import { ToastProvider } from '../components/Toast'
 import { AccountPage } from '../features/account/AccountPage'
 import { HistoryPage } from '../features/history/HistoryPage'
+import { DraftProvider } from '../features/today/draft'
 import { TodayPage } from '../features/today/TodayPage'
 import { useMotionPreference } from '../hooks/useMotionPreference'
 import { SettingsProvider } from '../hooks/useSettings'
@@ -18,12 +21,12 @@ import { useAppShortcuts } from '../hooks/useShortcuts'
 import { ThemeDecor } from '../theme/decor/ThemeDecor'
 import { ThemeProvider } from '../theme/ThemeProvider'
 import { SPLASH_MS, Splash } from './Splash'
-import { panelId, tabId, type Tab } from './tabs'
+import { isTab, panelId, tabId, type Screen } from './tabs'
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
 
 function Shell() {
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTab] = useState<Screen>('today')
   const reduced = useMotionPreference()
   // The launch intro plays once, and never under reduced motion.
   const [splash, setSplash] = useState(!reduced)
@@ -37,7 +40,7 @@ function Shell() {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduced)
   }, [reduced])
-  const changeTab = useCallback((next: Tab) => {
+  const changeTab = useCallback((next: Screen) => {
     setIntro(false)
     setTab(next)
   }, [])
@@ -68,9 +71,9 @@ function Shell() {
           <AnimatePresence mode="wait" initial={intro}>
             <motion.section
               key={tab}
-              id={panelId(tab)}
-              role="tabpanel"
-              aria-labelledby={tabId(tab)}
+              {...(isTab(tab)
+                ? { id: panelId(tab), role: 'tabpanel', 'aria-labelledby': tabId(tab) }
+                : { role: 'region', 'aria-label': 'Account' })}
               className="absolute inset-0 overflow-auto"
               initial={intro ? false : { opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
@@ -100,7 +103,9 @@ export function App() {
     <SettingsProvider>
       <ThemeProvider>
         <ToastProvider>
-          <Shell />
+          <DraftProvider>
+            <Shell />
+          </DraftProvider>
         </ToastProvider>
       </ThemeProvider>
     </SettingsProvider>

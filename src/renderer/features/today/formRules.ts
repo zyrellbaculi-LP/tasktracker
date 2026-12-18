@@ -13,3 +13,18 @@ export const TITLE_PLACEHOLDER: Record<TaskType, string> = {
   course: 'Course name, e.g. Data Protection Essentials',
   assignment: 'Asset name, e.g. Q1 Onboarding one-pager'
 }
+
+/** What the "Log a task" form holds before it is saved. */
+export interface TaskDraft {
+  taskName: string
+  type: TaskType
+  title: string
+  notes: string
+}
+
+/** The type starts as the last one used on this computer. */
+export function readLastType(): TaskType {
+  return localStorage.getItem(LAST_TYPE_KEY) === 'assignment' ? 'assignment' : 'course'
+}
+
+export const blankDraft = (): TaskDraft => ({ taskName: '', type: readLastType(), title: '', notes: '' })

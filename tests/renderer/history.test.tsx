@@ -263,6 +263,22 @@ describe('Day popover', () => {
     expect(cell('Thursday 17 December, 2 tasks')).toBeInTheDocument()
   })
 
+  it('Delete in the edit dialog removes a past task; Undo brings it back', async () => {
+    const user = await renderHistory()
+    await user.click(cell(/^Tuesday 15 December/))
+    await user.click(screen.getByRole('button', { name: /^T15-0/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete task' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
+    await waitFor(() => expect(cell('Tuesday 15 December, 5 tasks')).toBeInTheDocument())
+    const toast = screen.getByRole('status')
+    expect(toast).toHaveTextContent('Task deleted')
+    await user.click(within(toast).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(cell('Tuesday 15 December, 6 tasks')).toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent('Task restored')
+  })
+
   it('Escape in the edit dialog closes only the dialog', async () => {
     const user = await renderHistory()
     await user.click(cell(/^Thursday 17 December/))
