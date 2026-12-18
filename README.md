@@ -38,7 +38,7 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
 | **Today at a glance** | Today's tasks appear as cards with their times, beside counts by type and a bar chart of the current week. |
 | **History calendar** | A month view shows how many tasks you logged each day. Click a day to see its tasks, filter by type, and edit, move or delete any entry, with Undo. |
 | **Weekly summary** | Totals, the split between courses and assignments, your busiest day and your daily average for any week. |
-| **Exports and reports** | Export a week, or everything, to Excel (.xlsx), or print a formatted weekly PDF report. |
+| **Exports and reports** | Export a week, or everything, to Excel (.xlsx), or print a formatted weekly PDF report with your name and picture. |
 | **Backup and restore** | Save a full backup in one click. Restoring checks the file first and keeps a safety copy of your current data. |
 | **Five themes** | Indigo (light and dark), Kyoto cherry blossom (light and dark) and Synthwave, or follow the Windows light/dark setting. |
 | **Stays out of the way** | Minimise to the system tray, start with Windows, and log a task straight from the tray menu. |
@@ -49,11 +49,26 @@ Everything stays on your computer. TaskTracker needs no account, server or inter
 <table>
   <tr>
     <td width="50%"><img src="docs/images/history-indigo-dark.png" alt="History: a month calendar with a day's tasks open in a popover and the week summary"></td>
-    <td width="50%"><img src="docs/images/account-indigo-dark.png" alt="Account: profile, theme choice, behaviour settings and data tools"></td>
+    <td width="50%"><img src="docs/images/account-indigo-dark.png" alt="Account: the Change picture popover open beside the theme choice, behaviour settings and data tools"></td>
   </tr>
   <tr>
     <td align="center"><b>History</b>: every day's work, a week summary and exports</td>
-    <td align="center"><b>Account</b>: profile, themes, settings and your data</td>
+    <td align="center"><b>Account</b>: profile picture, themes, settings and your data</td>
+  </tr>
+</table>
+
+### First-run welcome
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/welcome-name.png" alt="Welcome step 1: the username field beside the TaskTracker welcome panel"></td>
+    <td width="33%"><img src="docs/images/welcome-avatar.png" alt="Welcome step 2: five animal avatars and an Upload photo tile, with Cat selected"></td>
+    <td width="33%"><img src="docs/images/welcome-done.png" alt="Welcome step 3: the chosen panda avatar and a Start tracking button"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>1.</b> Your name</td>
+    <td align="center"><b>2.</b> A profile picture (optional)</td>
+    <td align="center"><b>3.</b> All set</td>
   </tr>
 </table>
 
@@ -114,7 +129,7 @@ The app has three screens: **Today** and **History** in the header, and **Accoun
 
 ### Privacy and security
 
-TaskTracker makes no network connections. It runs in a sandboxed window under a strict content security policy, and it validates every request between its window and its data. Your profile photo, if you add one, is stored only on your computer.
+TaskTracker makes no network connections. It runs in a sandboxed window under a strict content security policy, and it validates every request between its window and its data. Your profile picture, if you add one, is stored only on your computer. The animal avatars are built into the app.
 
 ## Building from source
 
@@ -150,11 +165,11 @@ npm run dev        # run the app with hot reload
 src/
   main/        Electron main process: window, tray, database, exports, backup
   preload/     The narrow, typed bridge between the window and the main process
-  renderer/    The React interface: Today, History and Account screens, themes
+  renderer/    The React interface: Welcome, Today, History and Account screens, themes
   shared/      Types, IPC channels and week calculations used on both sides
 tests/         Unit and component tests
 e2e/           End-to-end tests against the built app
-resources/     Icons and installer scripts
+resources/     Icons, the animal avatars and installer scripts
 docs/          Design plan, progress notes, mockups and README images
 ```
 
