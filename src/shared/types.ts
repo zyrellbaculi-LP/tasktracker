@@ -74,8 +74,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 
 /**
  * The API the preload exposes as `window.api` (PLAN section 6). Every call goes
- * through IPC and is validated in the main process. `data` (backup, restore, export)
- * arrives in Phase 7. Windows' light/dark and reduce-motion settings are read in the
+ * through IPC and is validated in the main process. Windows' light/dark and reduce-motion settings are read in the
  * renderer through matchMedia, which Chromium keeps in step with Windows.
  */
 export interface Api {
@@ -103,5 +102,17 @@ export interface Api {
     setTitleBarTheme(themeClass: ThemeClass): Promise<void>
     /** Where the database is saved, with the AppData folder shown as %AppData%. */
     dataPath(): Promise<string>
+  }
+  /** Each opens a native dialog; null (or false) means the user cancelled. */
+  data: {
+    /** Resolves with where the backup was saved. */
+    backup(): Promise<string | null>
+    /** Asks first; the window reloads after a restore. */
+    restore(): Promise<boolean>
+    exportWeekXlsx(weekKey: string): Promise<string | null>
+    exportWeekPdf(weekKey: string): Promise<string | null>
+    exportAllXlsx(): Promise<string | null>
+    /** Shows a file the data tools just wrote in Explorer. */
+    showInFolder(path: string): Promise<boolean>
   }
 }

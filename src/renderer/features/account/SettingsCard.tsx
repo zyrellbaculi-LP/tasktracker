@@ -1,11 +1,13 @@
 /**
  * Settings (PLAN 7.4): colour theme cards and mode, behaviour switches, and the
- * data tools (wired up in Phase 7). Every change applies at once and is saved.
+ * data tools. Every change applies at once and is saved.
  */
+import { LoaderCircle } from 'lucide-react'
 import { useCallback, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import type { Palette, ThemeMode } from '@shared/types'
 import { Segmented, type SegmentOption } from '../../components/Segmented'
 import { Switch } from '../../components/Switch'
+import { useDataTools, type DataTool } from '../../hooks/useDataTools'
 import { useLoaded } from '../../hooks/useLoaded'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSettings } from '../../hooks/useSettings'
@@ -23,6 +25,12 @@ const PALETTES: PaletteCard[] = [
   { value: 'indigo', name: 'Indigo', subtitle: 'Default · light & dark', preview: 'indigo-d' },
   { value: 'kyoto', name: 'Kyoto', subtitle: 'Cherry blossom · light & dark', preview: 'kyoto-l' },
   { value: 'synth', name: 'Synthwave 01', subtitle: 'Neon glow · dark only', preview: 'synth' }
+]
+
+const DATA_TOOLS: { tool: DataTool; label: string }[] = [
+  { tool: 'backup', label: 'Back up now' },
+  { tool: 'restore', label: 'Restore from backup' },
+  { tool: 'exportAllXlsx', label: 'Export all (.xlsx)' }
 ]
 
 const MODES: SegmentOption<ThemeMode>[] = [
@@ -122,6 +130,7 @@ export function SettingsCard() {
   const { settings, update } = useSettings()
   const { mode, setMode, canToggle } = useTheme()
   const osReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const tools = useDataTools()
   const dataPath = useLoaded(useCallback(() => window.api.system.dataPath(), []))
 
   const toggle = (key: 'behaviour.animations' | 'behaviour.launchAtStartup' | 'behaviour.minimiseToTray') =>
@@ -179,15 +188,15 @@ export function SettingsCard() {
 
       <Section title="Your data">
         <div className="grid grid-cols-3 gap-3">
-          {['Back up now', 'Restore from backup', 'Export all (.xlsx)'].map((label) => (
-            // Backup, restore and export arrive in Phase 7.
+          {DATA_TOOLS.map(({ tool, label }) => (
             <button
-              key={label}
+              key={tool}
               type="button"
-              disabled
-              title="Coming in a later update"
-              className="h-11 rounded-xl border border-bd bg-sf2 text-[14px] font-semibold text-tx disabled:opacity-50"
+              {...tools.buttonProps(tool)}
+              onClick={() => void tools.run(tool)}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd bg-sf2 text-[14px] font-semibold text-tx transition-colors hover:border-ac disabled:opacity-60"
             >
+              {tools.busy === tool && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
               {label}
             </button>
           ))}

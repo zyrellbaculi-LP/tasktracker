@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase } from '../src/main/db'
-import { registerIpc, type IpcRegistrar } from '../src/main/ipc'
+import { registerIpc, type IpcDeps, type IpcRegistrar } from '../src/main/ipc'
 import { createSettingsRepo } from '../src/main/repo/settings'
 import { createTaskRepo } from '../src/main/repo/tasks'
 import { CHANNELS } from '@shared/ipc'
@@ -12,6 +12,8 @@ let handlers: Map<string, Handler>
 let appliedThemes: string[]
 let changed: [string, unknown][]
 let clock: Date
+let deps: IpcDeps
+let dataCalls: unknown[][]
 
 /** Calls a registered handler the way ipcRenderer.invoke would. */
 const invoke = (channel: string, ...args: unknown[]) => {
@@ -33,13 +35,32 @@ beforeEach(() => {
   }
   const db = openDatabase(':memory:')
   clock = new Date(2026, 11, 17, 9, 42)
-  registerIpc(registrar, {
+  dataCalls = []
+  const record =
+    <T,>(name: string, result: T) =>
+    async (...args: unknown[]) => {
+      dataCalls.push([name, ...args])
+      return result
+    }
+  deps = {
     tasks: createTaskRepo(db, () => clock),
     settings: createSettingsRepo(db),
     applyWindowTheme: (themeClass) => appliedThemes.push(themeClass),
     onSettingChanged: (key, value) => changed.push([key, value]),
-    dataPath: () => '%AppData%\\TaskTracker\\tasktracker.db'
-  })
+    dataPath: () => '%AppData%\\TaskTracker\\tasktracker.db',
+    data: {
+      backup: record('backup', 'C:\\b.db'),
+      restore: record('restore', true),
+      exportWeekXlsx: record('exportWeekXlsx', 'C:\\w.xlsx'),
+      exportWeekPdf: record('exportWeekPdf', 'C:\\w.pdf'),
+      exportAllXlsx: record('exportAllXlsx', 'C:\\a.xlsx'),
+      showInFolder: (path: string) => {
+        dataCalls.push(['showInFolder', path])
+        return path === 'C:\\w.xlsx'
+      }
+    }
+  }
+  registerIpc(registrar, deps)
 })
 
 describe('registerIpc', () => {
@@ -176,5 +197,46 @@ describe('system:dataPath', () => {
 
   it('takes no arguments', () => {
     expect(() => invoke(CHANNELS.systemDataPath, 'x')).toThrow(/invalid input/i)
+  })
+})
+
+describe('data tools', () => {
+  it('pass through to the data service', async () => {
+    expect(await invoke(CHANNELS.dataBackup)).toBe('C:\\b.db')
+    expect(await invoke(CHANNELS.dataRestore)).toBe(true)
+    expect(await invoke(CHANNELS.dataExportWeekXlsx, '2026-W51')).toBe('C:\\w.xlsx')
+    expect(await invoke(CHANNELS.dataExportWeekPdf, '2026-W53')).toBe('C:\\w.pdf')
+    expect(await invoke(CHANNELS.dataExportAllXlsx)).toBe('C:\\a.xlsx')
+    expect(invoke(CHANNELS.dataShowInFolder, 'C:\\w.xlsx')).toBe(true)
+    expect(dataCalls).toEqual([
+      ['backup'],
+      ['restore'],
+      ['exportWeekXlsx', '2026-W51'],
+      ['exportWeekPdf', '2026-W53'],
+      ['exportAllXlsx'],
+      ['showInFolder', 'C:\\w.xlsx']
+    ])
+  })
+
+  it('reject a week that does not exist', () => {
+    for (const bad of ['2026-51', '2026-W5', '2027-W53', '2026-W00', 'W51', 51]) {
+      expect(() => invoke(CHANNELS.dataExportWeekXlsx, bad)).toThrow(/invalid input/i)
+      expect(() => invoke(CHANNELS.dataExportWeekPdf, bad)).toThrow(/invalid input/i)
+    }
+    expect(dataCalls).toEqual([])
+  })
+
+  it('take no extra arguments', () => {
+    expect(() => invoke(CHANNELS.dataBackup, 'C:\\anywhere.db')).toThrow(/invalid input/i)
+    expect(() => invoke(CHANNELS.dataShowInFolder, 42)).toThrow(/invalid input/i)
+  })
+})
+
+describe('after a restore swaps the database', () => {
+  it('handlers use the repositories the deps hold now', () => {
+    const fresh = openDatabase(':memory:')
+    deps.tasks = createTaskRepo(fresh, () => clock)
+    invoke(CHANNELS.tasksCreate, valid)
+    expect(fresh.prepare('SELECT count(*) FROM tasks').pluck().get()).toBe(1)
   })
 })

@@ -306,9 +306,4 @@ describe('Weekly summary', () => {
     expect(bars[0]).toHaveAttribute('aria-current', 'true')
   })
 
-  it('shows the export buttons, not yet active', async () => {
-    await renderHistory()
-    expect(within(summary()).getByRole('button', { name: /Excel/ })).toBeDisabled()
-    expect(within(summary()).getByRole('button', { name: 'PDF report' })).toBeDisabled()
-  })
 })

@@ -1,16 +1,17 @@
 /**
  * Weekly summary beside the calendar (PLAN 7.3): total, Course/Assignment split,
  * Mon–Fri bars (the selected day in the accent colour), busiest day, daily
- * average, and the export buttons (wired up in Phase 7).
+ * average, and the export buttons.
  */
 import { motion } from 'framer-motion'
-import { Download } from 'lucide-react'
+import { Download, LoaderCircle } from 'lucide-react'
 import { useId } from 'react'
 import type { TypeCounts } from '@shared/types'
 import { getISOWeek } from 'date-fns'
 import { weekRange } from '@shared/week'
 import { weekRangeLabel } from '../../lib/format'
-import { summariseWeek } from '../../lib/weekSummary'
+import { summariseWeek } from '@shared/weekSummary'
+import { useDataTools } from '../../hooks/useDataTools'
 import { tasksLabel } from './filter'
 
 const BAR_MAX = 60
@@ -24,6 +25,7 @@ interface Props {
 
 export function WeekSummary({ weekKey, counts, selectedDate }: Props) {
   const headingId = useId()
+  const tools = useDataTools()
   const week = summariseWeek(weekKey, counts)
   const weekdays = week.days.filter((day) => !day.weekend)
   const peak = Math.max(1, ...weekdays.map((day) => day.total))
@@ -111,22 +113,26 @@ export function WeekSummary({ weekKey, counts, selectedDate }: Props) {
 
       <div className="mt-auto flex flex-col gap-2">
         <p className="text-[12px] font-semibold tracking-[0.06em] text-mt">EXPORT THIS WEEK</p>
-        {/* Export arrives in Phase 7; the buttons show where it will live. */}
         <button
           type="button"
-          disabled
-          title="Export is coming in a later update"
-          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-ac text-[14px] font-semibold text-acx disabled:opacity-50"
+          {...tools.buttonProps('exportWeekXlsx')}
+          onClick={() => void tools.run('exportWeekXlsx', weekKey)}
+          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-ac text-[14px] font-semibold text-acx transition-[filter,opacity] hover:brightness-110 disabled:opacity-60"
         >
-          <Download className="size-4" aria-hidden />
+          {tools.busy === 'exportWeekXlsx' ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <Download className="size-4" aria-hidden />
+          )}
           Excel (.xlsx)
         </button>
         <button
           type="button"
-          disabled
-          title="Export is coming in a later update"
-          className="h-11 rounded-xl border border-bd text-[14px] font-semibold text-tx disabled:opacity-50"
+          {...tools.buttonProps('exportWeekPdf')}
+          onClick={() => void tools.run('exportWeekPdf', weekKey)}
+          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-bd text-[14px] font-semibold text-tx transition-colors hover:bg-sf2 disabled:opacity-60"
         >
+          {tools.busy === 'exportWeekPdf' && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
           PDF report
         </button>
       </div>

@@ -207,11 +207,11 @@ describe('Behaviour', () => {
 })
 
 describe('Your data', () => {
-  it('shows where the data is saved, and the tools (not yet active)', async () => {
+  it('shows where the data is saved, and the tools', async () => {
     await renderAccount()
     expect(await screen.findByText('Saved offline in %AppData%\\TaskTracker\\tasktracker.db')).toBeInTheDocument()
     for (const name of ['Back up now', 'Restore from backup', 'Export all (.xlsx)']) {
-      expect(screen.getByRole('button', { name })).toBeDisabled()
+      expect(screen.getByRole('button', { name })).toBeEnabled()
     }
   })
 })

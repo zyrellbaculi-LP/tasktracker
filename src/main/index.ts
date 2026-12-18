@@ -1,18 +1,16 @@
-import { join } from 'node:path'
-import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session } from 'electron'
+import { basename, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from 'electron'
 import { THEME_CHROME, resolveThemeClass, type ThemeClass } from '@shared/theme'
-import { openDatabase } from './db'
+import { createDataService, type DataServiceDeps } from './data'
 import { registerIpc } from './ipc'
 import { displayDataPath } from './paths'
-import { createSettingsRepo } from './repo/settings'
-import { createTaskRepo } from './repo/tasks'
+import { DataStore } from './store'
 
 const TITLE_BAR_HEIGHT = 36
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
 
-let db: Database.Database | undefined
+let store: DataStore | undefined
 let mainWindow: BrowserWindow | undefined
 /** The theme the window opens in; read from settings so a light theme doesn't flash dark. */
 let startupTheme: ThemeClass = 'indigo-d'
@@ -39,25 +37,92 @@ function applyLaunchAtStartup(openAtLogin: boolean): void {
   app.setLoginItemSettings({ openAtLogin, args: ['--hidden'] })
 }
 
+/**
+ * Prints a report page to an A4 PDF in a hidden window that runs no scripts. The
+ * page's own CSP also blocks every load.
+ */
+async function renderPdf(html: string): Promise<Uint8Array> {
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false, spellcheck: false }
+  })
+  try {
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+    return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true })
+  } finally {
+    win.destroy()
+  }
+}
+
+/** The data tools' native dialogs, parented to the main window. */
+function dataServiceDeps(dataStore: DataStore): DataServiceDeps {
+  const parent = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined)
+  const withParent = <T>(show: (win: BrowserWindow) => Promise<T>, alone: () => Promise<T>) => {
+    const win = parent()
+    return win ? show(win) : alone()
+  }
+  return {
+    store: dataStore,
+    now: () => new Date(),
+    async pickSavePath(defaultName, filter) {
+      const options = { defaultPath: join(app.getPath('documents'), defaultName), filters: [filter] }
+      const result = await withParent((win) => dialog.showSaveDialog(win, options), () => dialog.showSaveDialog(options))
+      return result.canceled || !result.filePath ? null : result.filePath
+    },
+    async pickOpenPath() {
+      const options = {
+        title: 'Restore from backup',
+        defaultPath: app.getPath('documents'),
+        filters: [{ name: 'TaskTracker backup', extensions: ['db'] }],
+        properties: ['openFile' as const]
+      }
+      const result = await withParent((win) => dialog.showOpenDialog(win, options), () => dialog.showOpenDialog(options))
+      return result.canceled ? null : (result.filePaths[0] ?? null)
+    },
+    async confirmRestore({ file, taskCount }) {
+      const options = {
+        type: 'warning' as const,
+        title: 'Restore from backup',
+        message: `Replace all your tasks and settings with this backup?`,
+        detail: `${basename(file)} holds ${taskCount} ${taskCount === 1 ? 'task' : 'tasks'}. A copy of your current data is kept in the backups folder first.`,
+        buttons: ['Restore', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+      }
+      const { response } = await withParent((win) => dialog.showMessageBox(win, options), () => dialog.showMessageBox(options))
+      return response === 0
+    },
+    renderPdf,
+    afterRestore: () => parent()?.webContents.reload(),
+    reveal: (path) => shell.showItemInFolder(path)
+  }
+}
+
 /** Opens %APPDATA%\TaskTracker\tasktracker.db, purges old soft-deletes and wires up IPC. */
 function startDataLayer(): void {
   const dbFile = join(app.getPath('userData'), 'tasktracker.db')
-  db = openDatabase(dbFile)
-  const tasks = createTaskRepo(db)
-  tasks.purgeDeleted()
-  const settings = createSettingsRepo(db)
-  const saved = settings.getAll()
+  const dataStore = new DataStore(dbFile)
+  store = dataStore
+  dataStore.tasks.purgeDeleted()
+  const saved = dataStore.settings.getAll()
   startupTheme = resolveThemeClass(saved['theme.palette'], saved['theme.mode'], nativeTheme.shouldUseDarkColors)
   // Windows keeps the startup entry; make it match the saved setting.
   applyLaunchAtStartup(saved['behaviour.launchAtStartup'])
   registerIpc(ipcMain, {
-    tasks,
-    settings,
+    // A restore reopens the database, so always hand out the current repositories.
+    get tasks() {
+      return dataStore.tasks
+    },
+    get settings() {
+      return dataStore.settings
+    },
     applyWindowTheme,
     onSettingChanged: (key, value) => {
       if (key === 'behaviour.launchAtStartup') applyLaunchAtStartup(value === true)
     },
-    dataPath: () => displayDataPath(dbFile, app.getPath('appData'))
+    dataPath: () => displayDataPath(dbFile, app.getPath('appData')),
+    data: createDataService(dataServiceDeps(dataStore))
   })
 }
 
@@ -138,8 +203,8 @@ void app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
-  db?.close()
-  db = undefined
+  store?.close()
+  store = undefined
 })
 
 app.on('window-all-closed', () => {

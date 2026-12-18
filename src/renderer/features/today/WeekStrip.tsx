@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { useId } from 'react'
 import type { TypeCounts } from '@shared/types'
 import { weekStripLabel } from '../../lib/format'
-import { summariseWeek } from '../../lib/weekSummary'
+import { summariseWeek } from '@shared/weekSummary'
 
 const BAR_MAX = 56
 const tasksLabel = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`

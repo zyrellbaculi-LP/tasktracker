@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dateChipLabel, weekRangeLabel, weekStripLabel } from '@renderer/lib/format'
-import { summariseWeek } from '@renderer/lib/weekSummary'
+import { summariseWeek } from '@shared/weekSummary'
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day)
 

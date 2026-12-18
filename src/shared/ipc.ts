@@ -11,7 +11,13 @@ export const CHANNELS = {
   settingsGetAll: 'settings:getAll',
   settingsSet: 'settings:set',
   systemSetTitleBarTheme: 'system:setTitleBarTheme',
-  systemDataPath: 'system:dataPath'
+  systemDataPath: 'system:dataPath',
+  dataBackup: 'data:backup',
+  dataRestore: 'data:restore',
+  dataExportWeekXlsx: 'data:exportWeekXlsx',
+  dataExportWeekPdf: 'data:exportWeekPdf',
+  dataExportAllXlsx: 'data:exportAllXlsx',
+  dataShowInFolder: 'data:showInFolder'
 } as const
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]

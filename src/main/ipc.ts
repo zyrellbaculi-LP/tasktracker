@@ -6,14 +6,19 @@ import type { IpcMain } from 'electron'
 import { z } from 'zod'
 import { CHANNELS, type Channel } from '@shared/ipc'
 import { THEME_CLASSES, type ThemeClass } from '@shared/theme'
-import { parseIsoDate } from '@shared/week'
+import { parseIsoDate, weekRange } from '@shared/week'
 import type { SettingKey, Settings } from '@shared/types'
+import type { DataService } from './data'
 import type { SettingsRepo } from './repo/settings'
 import type { TaskRepo } from './repo/tasks'
 import { isSettingKey, settingSchemas } from './schemas'
 
 export type IpcRegistrar = Pick<IpcMain, 'handle'>
 
+/**
+ * What the handlers use. `tasks` and `settings` are read on every call, because a
+ * restore reopens the database and replaces them.
+ */
 export interface IpcDeps {
   tasks: TaskRepo
   settings: SettingsRepo
@@ -23,6 +28,8 @@ export interface IpcDeps {
   onSettingChanged: <K extends SettingKey>(key: K, value: Settings[K]) => void
   /** Where the database lives, as shown to the user. */
   dataPath: () => string
+  /** Backup, restore and exports. */
+  data: DataService
 }
 
 const isoDate = z.string().refine((value) => {
@@ -33,6 +40,15 @@ const isoDate = z.string().refine((value) => {
     return false
   }
 }, 'Expected a real date as YYYY-MM-DD')
+
+const isoWeek = z.string().refine((value) => {
+  try {
+    weekRange(value)
+    return true
+  } catch {
+    return false
+  }
+}, 'Expected an existing ISO week as YYYY-Www')
 
 const taskId = z.number().int().positive()
 const taskType = z.enum(['course', 'assignment'])
@@ -61,7 +77,9 @@ function parseArgs<S extends z.ZodType>(channel: Channel, schema: S, args: unkno
   return result.data
 }
 
-export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowTheme, onSettingChanged, dataPath }: IpcDeps): void {
+export function registerIpc(ipc: IpcRegistrar, deps: IpcDeps): void {
+  const tasks = () => deps.tasks
+  const settings = () => deps.settings
   /** Registers a handler whose argument list is validated as a tuple. */
   const handle = <S extends z.ZodType<unknown[]>>(
     channel: Channel,
@@ -71,19 +89,19 @@ export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowThe
     ipc.handle(channel, (_event, ...args: unknown[]) => run(...parseArgs(channel, schema, args)))
   }
 
-  handle(CHANNELS.tasksCreate, z.tuple([newTaskSchema]), (input) => tasks.create(input))
-  handle(CHANNELS.tasksUpdate, z.tuple([taskId, taskPatchSchema]), (id, patch) => tasks.update(id, patch))
-  handle(CHANNELS.tasksRemove, z.tuple([taskId]), (id) => tasks.remove(id))
-  handle(CHANNELS.tasksRestore, z.tuple([taskId]), (id) => tasks.restore(id))
-  handle(CHANNELS.tasksByDate, z.tuple([isoDate]), (date) => tasks.byDate(date))
-  handle(CHANNELS.tasksByRange, dateRange, (from, to) => tasks.byRange(from, to))
-  handle(CHANNELS.tasksCountsByDate, dateRange, (from, to) => tasks.countsByDate(from, to))
+  handle(CHANNELS.tasksCreate, z.tuple([newTaskSchema]), (input) => tasks().create(input))
+  handle(CHANNELS.tasksUpdate, z.tuple([taskId, taskPatchSchema]), (id, patch) => tasks().update(id, patch))
+  handle(CHANNELS.tasksRemove, z.tuple([taskId]), (id) => tasks().remove(id))
+  handle(CHANNELS.tasksRestore, z.tuple([taskId]), (id) => tasks().restore(id))
+  handle(CHANNELS.tasksByDate, z.tuple([isoDate]), (date) => tasks().byDate(date))
+  handle(CHANNELS.tasksByRange, dateRange, (from, to) => tasks().byRange(from, to))
+  handle(CHANNELS.tasksCountsByDate, dateRange, (from, to) => tasks().countsByDate(from, to))
   handle(
     CHANNELS.tasksTitleSuggestions,
     z.tuple([z.string().max(200), taskType.optional()]),
-    (prefix, type) => tasks.titleSuggestions(prefix, type)
+    (prefix, type) => tasks().titleSuggestions(prefix, type)
   )
-  handle(CHANNELS.settingsGetAll, z.tuple([]), () => settings.getAll())
+  handle(CHANNELS.settingsGetAll, z.tuple([]), () => settings().getAll())
   handle(
     CHANNELS.settingsSet,
     z
@@ -91,13 +109,19 @@ export function registerIpc(ipc: IpcRegistrar, { tasks, settings, applyWindowThe
       .refine(([key]) => isSettingKey(key), 'Unknown setting')
       .refine(([key, value]) => isSettingKey(key) && settingSchemas[key].safeParse(value).success, 'Invalid value'),
     (key, value) => {
-      const stored = settings.set(key as SettingKey, value as never)
-      onSettingChanged(key as SettingKey, stored)
+      const stored = settings().set(key as SettingKey, value as never)
+      deps.onSettingChanged(key as SettingKey, stored)
       return stored
     }
   )
   handle(CHANNELS.systemSetTitleBarTheme, z.tuple([z.enum(THEME_CLASSES)]), (themeClass) =>
-    applyWindowTheme(themeClass)
+    deps.applyWindowTheme(themeClass)
   )
-  handle(CHANNELS.systemDataPath, z.tuple([]), () => dataPath())
+  handle(CHANNELS.systemDataPath, z.tuple([]), () => deps.dataPath())
+  handle(CHANNELS.dataBackup, z.tuple([]), () => deps.data.backup())
+  handle(CHANNELS.dataRestore, z.tuple([]), () => deps.data.restore())
+  handle(CHANNELS.dataExportWeekXlsx, z.tuple([isoWeek]), (week) => deps.data.exportWeekXlsx(week))
+  handle(CHANNELS.dataExportWeekPdf, z.tuple([isoWeek]), (week) => deps.data.exportWeekPdf(week))
+  handle(CHANNELS.dataExportAllXlsx, z.tuple([]), () => deps.data.exportAllXlsx())
+  handle(CHANNELS.dataShowInFolder, z.tuple([z.string().min(1).max(32767)]), (path) => deps.data.showInFolder(path))
 }

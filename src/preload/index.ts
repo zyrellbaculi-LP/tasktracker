@@ -25,6 +25,14 @@ const api: Api = {
   system: {
     setTitleBarTheme: (themeClass) => ipcRenderer.invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
     dataPath: () => ipcRenderer.invoke(CHANNELS.systemDataPath)
+  },
+  data: {
+    backup: () => ipcRenderer.invoke(CHANNELS.dataBackup),
+    restore: () => ipcRenderer.invoke(CHANNELS.dataRestore),
+    exportWeekXlsx: (weekKey) => ipcRenderer.invoke(CHANNELS.dataExportWeekXlsx, weekKey),
+    exportWeekPdf: (weekKey) => ipcRenderer.invoke(CHANNELS.dataExportWeekPdf, weekKey),
+    exportAllXlsx: () => ipcRenderer.invoke(CHANNELS.dataExportAllXlsx),
+    showInFolder: (path) => ipcRenderer.invoke(CHANNELS.dataShowInFolder, path)
   }
 }
 

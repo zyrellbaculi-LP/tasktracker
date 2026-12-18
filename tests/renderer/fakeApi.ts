@@ -13,6 +13,7 @@ import type { ThemeClass } from '@shared/theme'
 import type { Api, Settings } from '@shared/types'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
+type DataTool = 'backup' | 'restore' | 'exportWeekXlsx' | 'exportWeekPdf' | 'exportAllXlsx'
 
 /** What system.dataPath answers in tests. */
 export const DATA_PATH = '%AppData%\\TaskTracker\\tasktracker.db'
@@ -24,6 +25,10 @@ export interface FakeApi extends Api {
   titleBarThemes: ThemeClass[]
   /** Make the next settings.set call fail. */
   failNextSet: boolean
+  /** What each data tool answers next (a path, null for "cancelled", or an Error to throw). */
+  dataAnswers: Partial<Record<DataTool, string | boolean | null | Error>>
+  /** Every data tool call, in order. */
+  dataCalls: unknown[][]
 }
 
 export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
@@ -36,12 +41,33 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
     }
   }
   const titleBarThemes: ThemeClass[] = []
+  const dataAnswers: FakeApi['dataAnswers'] = {}
+  const dataCalls: unknown[][] = []
+  const tool =
+    (name: DataTool, fallback: string | boolean | null) =>
+    async (...args: unknown[]) => {
+      dataCalls.push([name, ...args])
+      const answer = name in dataAnswers ? dataAnswers[name] : fallback
+      if (answer instanceof Error) throw answer
+      return answer
+    }
   registerIpc(registrar, {
     tasks: createTaskRepo(db, () => new Date()),
     settings: settingsRepo,
     applyWindowTheme: (themeClass) => titleBarThemes.push(themeClass),
     onSettingChanged: () => undefined,
-    dataPath: () => DATA_PATH
+    dataPath: () => DATA_PATH,
+    data: {
+      backup: tool('backup', 'C:\\Backups\\TaskTracker-backup-2026-12-17.db') as () => Promise<string | null>,
+      restore: tool('restore', false) as () => Promise<boolean>,
+      exportWeekXlsx: tool('exportWeekXlsx', 'C:\\Exports\\TaskTracker_2026-W51.xlsx') as (w: string) => Promise<string | null>,
+      exportWeekPdf: tool('exportWeekPdf', 'C:\\Exports\\TaskTracker_2026-W51.pdf') as (w: string) => Promise<string | null>,
+      exportAllXlsx: tool('exportAllXlsx', 'C:\\Exports\\TaskTracker_all_2026-12-17.xlsx') as () => Promise<string | null>,
+      showInFolder: (path: string) => {
+        dataCalls.push(['showInFolder', path])
+        return true
+      }
+    }
   })
 
   for (const [key, value] of Object.entries(initial)) settingsRepo.set(key as never, value as never)
@@ -56,6 +82,8 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
     },
     titleBarThemes,
     failNextSet: false,
+    dataAnswers,
+    dataCalls,
     tasks: {
       create: (input) => invoke(CHANNELS.tasksCreate, input),
       update: (id, patch) => invoke(CHANNELS.tasksUpdate, id, patch),
@@ -82,6 +110,14 @@ export function createFakeApi(initial: Partial<Settings> = {}): FakeApi {
     system: {
       setTitleBarTheme: (themeClass) => invoke(CHANNELS.systemSetTitleBarTheme, themeClass),
       dataPath: () => invoke(CHANNELS.systemDataPath)
+    },
+    data: {
+      backup: () => invoke(CHANNELS.dataBackup),
+      restore: () => invoke(CHANNELS.dataRestore),
+      exportWeekXlsx: (weekKey) => invoke(CHANNELS.dataExportWeekXlsx, weekKey),
+      exportWeekPdf: (weekKey) => invoke(CHANNELS.dataExportWeekPdf, weekKey),
+      exportAllXlsx: () => invoke(CHANNELS.dataExportAllXlsx),
+      showInFolder: (path) => invoke(CHANNELS.dataShowInFolder, path)
     }
   }
   return fake
